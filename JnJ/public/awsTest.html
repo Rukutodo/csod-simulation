@@ -1,0 +1,3450 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>External CSOD Dashboard</title>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <link rel="stylesheet" href="style.css" />
+
+        <style>
+            table {
+                width: 100%;
+                border: 1px solid transparent;
+                border-collapse: collapse;
+                table-layout: fixed; /* keep: helps align columns */
+            }
+
+            .training-title-link {
+                margin-left: 12px;
+                color: #333;
+                text-decoration: none;
+                cursor: pointer;
+                font-size: 14px;
+                font-weight: 500;
+                line-height: 1.4;
+            }
+
+            .training-title-link:hover {
+                color: #1331cc;
+            }
+
+            /* ====== HEADER CELLS ====== */
+            #pnlMyTraining thead th {
+                height: 60px;
+                color: #1a126b;
+                text-align: center;
+                font:
+                    700 12px "Akzidenz Grotesk",
+                    sans-serif;
+                text-transform: uppercase;
+                letter-spacing: 2px;
+                padding: 12px;
+                position: sticky;
+                top: 0;
+                background-color: #fff;
+                white-space: nowrap;
+            }
+
+            #pnlMyTraining thead th:first-child {
+                text-align: left;
+                padding-left: 20px;
+            }
+
+            /* 🔧 FIX: 'Middle' is not valid; use left/center */
+            .title {
+                text-align: left; /* was 'Middle' */
+                padding-left: 20px;
+                /* width removed: we'll control widths below consistently */
+            }
+            .status,
+            .DueDate,
+            .launch {
+                text-align: center; /* was 'Middle' */
+                white-space: nowrap;
+                /* width removed: we'll control widths below consistently */
+            }
+
+            .to-do {
+                position: relative;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+                padding: 30px 50px;
+                box-shadow: 0px 0px 20px 0px rgba(153, 143, 124, 0.25);
+                background-color: #fff;
+                border-radius: 15px;
+            }
+
+            .to-do th a {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                width: fit-content;
+                font:
+                    700 12px "Akzidenz Grotesk",
+                    sans-serif;
+                color: darkblue;
+                text-transform: uppercase;
+                letter-spacing: 2px;
+                white-space: nowrap;
+            }
+
+            .container {
+                box-shadow: 0px 0px 20px 0px rgba(153, 143, 124, 0.25);
+                transition: 0.3s;
+                border-radius: 12px; /* 5px rounded corners */
+                max-width: 100%;
+                max-height: 100%;
+                margin: auto;
+                text-align: center;
+                font-family: arial;
+            }
+            .header {
+                text-align: left;
+            }
+
+            .to-do .no-training {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font:
+                    400 16px "Akzidenz Grotesk",
+                    sans-serif;
+                color: var(--jnj-black);
+                padding: 50px;
+                text-align: center;
+            }
+
+            .to-do nav {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 16px;
+                flex: 1;
+            }
+
+            #searchTranscript {
+                width: 180px;
+                padding: 6px 12px;
+                font-size: 13px;
+                border: 1px solid #ddd;
+                border-radius: 18px;
+                outline: none;
+                transition: border-color 0.2s;
+            }
+
+            #searchTranscript:focus {
+                border-color: #3529b1;
+            }
+
+            #searchBox {
+                display: none;
+                position: absolute;
+                right: 0;
+                top: 100%;
+                z-index: 10;
+                background: white;
+                padding: 5px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            }
+
+            #searchToggle {
+                float: right;
+                width: 24px;
+                height: 24px;
+                cursor: pointer;
+            }
+            #Search {
+                width: 18px;
+                height: 18px;
+                position: absolute;
+                top: 50%;
+                left: 8px;
+                transform: translateY(-50%);
+                opacity: 0.6;
+            }
+            #searchContainer {
+                margin-bottom: 10px;
+                position: relative;
+                display: inline-block;
+            }
+            /*sorting */
+            .sort-svg {
+                display: inline-flex;
+                align-items: center;
+                width: 12px;
+                height: 12px;
+                margin-left: 6px;
+                vertical-align: middle;
+                color: #3529b1;
+
+                transform: rotate(0deg);
+                transform-origin: center;
+                transition:
+                    transform 0.25s ease,
+                    opacity 0.2s ease;
+            }
+
+            /* 🔴 Hidden before first click */
+            .sort-svg.hidden {
+                display: none;
+            }
+
+            /* Visible after click */
+            .sort-svg.visible {
+                display: inline-flex;
+            }
+
+            /* ASC → UP */
+            .sort-svg.asc {
+                transform: rotate(180deg);
+            }
+
+            /* DESC → DOWN */
+            .sort-svg.desc {
+                transform: rotate(0deg);
+            }
+
+            /* Scrolling css */
+
+            /* Table: stable layout using colgroup widths */
+
+            /* Table stable layout */
+            #pnlMyTraining {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed; /* honor colgroup widths */
+            }
+
+            /* Sticky header */
+            #pnlMyTraining thead th {
+                position: sticky;
+                top: 0;
+                z-index: 1;
+                background: #fff;
+            }
+
+            /* ✅ Scrollbar lives on the wrapper, not on tbody */
+            .table-scroll {
+                /* default: no scroll; JS will toggle class when > 12 rows */
+                overflow-y: hidden;
+                max-height: none;
+                scrollbar-gutter: stable; /* prevents header/body shift on scrollbars */
+                /* optional: clip horizontal scroll if any long text */
+                overflow-x: hidden;
+            }
+
+            /* When there are more than 12 rows, enable scroll */
+            .table-scroll.has-scroll {
+                overflow-y: auto; /* vertical scroll appears */
+                max-height: 420px; /* or compute exact height for 12 rows */
+            }
+
+            /* Column widths — match header and body */
+            #pnlMyTraining thead th:nth-child(1),
+            #pnlMyTraining tbody td:nth-child(1) {
+                width: 50px;
+                min-width: 50px;
+                max-width: 50px;
+                text-align: center;
+                vertical-align: middle;
+                padding: 0 10px 0 0;
+            }
+
+            #pnlMyTraining thead th:nth-child(2),
+            #pnlMyTraining tbody td:nth-child(2) {
+                /* No fixed width here - it will absorb the remaining space */
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                vertical-align: middle;
+            }
+
+            #pnlMyTraining thead th:nth-child(3),
+            #pnlMyTraining tbody td:nth-child(3) {
+                width: 15%;
+                text-align: center;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+            }
+
+            #pnlMyTraining thead th:nth-child(4),
+            #pnlMyTraining tbody td:nth-child(4) {
+                width: 15%;
+                text-align: center;
+            }
+
+            #pnlMyTraining thead th:nth-child(5),
+            #pnlMyTraining tbody td:nth-child(5) {
+                width: 15%;
+                text-align: center;
+            }
+
+            /* Cells */
+            #pnlMyTraining th,
+            #pnlMyTraining td {
+                padding: 12px;
+                text-overflow: ellipsis;
+                overflow: hidden;
+                white-space: nowrap;
+                box-sizing: border-box;
+            }
+
+            /* Ensure rows have no extra border that might cause gaps */
+            #pnlMyTraining tbody tr {
+                border-bottom: none;
+            }
+
+            /* Action Button CSS*/
+
+            .action-btn {
+                background-color: #c4161c;
+                color: #ffff;
+                border: none;
+                border-radius: 25px;
+                padding: 8px 24px;
+                font-size: 12px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                cursor: pointer;
+                white-space: nowrap;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 140px;
+                transition: background-color 0.2s;
+            }
+
+            .action-btn:hover {
+                background-color: #9f0f17;
+            }
+
+            /* Sprite-based icons */
+            .lo-sprite {
+                width: 40px;
+                height: 40px;
+                background-image: url("./assets/images/lo_sprite_lrg.png");
+                background-size: 40px auto;
+                background-repeat: no-repeat;
+                display: block;
+            }
+            .ico-laptop {
+                background-position: 0 0;
+            }
+            .ico-books {
+                background-position: 0 -40px;
+            }
+            .ico-sticky {
+                background-position: 0 -80px;
+            }
+            .ico-calendar {
+                background-position: 0 -120px;
+            }
+            .ico-video {
+                background-position: 0 -200px;
+            }
+                        .ico-globe    { background-position: 0 -560px; }
+                        .ico-doc      { background-position: 0 -280px; }
+                        .ico-test     { background-position: 0 -680px; }
+                        .ico-sop      { background-position: 0 -720px; }
+                        .ico-unknown  { background-position: 0 -360px; }
+
+            /* Highlighting data columns */
+            .past-due-row, .past-due-row td {
+                background-color: #ffe6e6 !important; /* Redish tint for the whole row */
+            }
+
+            .due-soon-row, .due-soon-row td {
+                background-color: #fff9c4 !important;
+            }
+
+            .loader {
+                border: 4px solid #f3f3f3;
+                border-top: 4px solid #1a126b;
+                border-radius: 50%;
+                width: 30px;
+                height: 30px;
+                animation: spin 1s linear infinite;
+                margin: 20px auto;
+            }
+
+            @keyframes spin {
+                0% {
+                    transform: rotate(0deg);
+                }
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* .training-type-icon svg{
+  width: 600px;
+  height: 60px;
+  display: block;
+} */
+
+            /* ===============================
+   LAYOUT
+   =============================== */
+            html, body {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                max-width: 100vw;
+                overflow-x: hidden; /* Critical: stops content from forcing html width open */
+                font-family: Arial, sans-serif;
+                background: #f6f7fb;
+            }
+
+            .homepage-grid {
+                display: grid;
+                /* Use minmax(0, ...) to allow columns to shrink below their content size */
+                grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+                grid-auto-rows: minmax(min-content, max-content);
+                align-items: start;
+                gap: 24px;
+                width: 100%;
+            }
+
+            /* 🧱 BREAK THE WIDTH FLOOR: Force grid items to be shrinkable */
+            .metrics-area, .todo-area, .quicklinks-area, .carousel-area {
+                min-width: 0;
+                width: 100%;
+                overflow: hidden; /* Stops children from pushing parent wide */
+            }
+
+            /* Make Metrics Card internal content flexible */
+            .profile-metrics-card {
+                min-width: 0;
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap; /* Allow wrapping if extremely narrow */
+                justify-content: space-between;
+                padding: 20px;
+            }
+            
+            .profile-right {
+                display: flex;
+                min-width: 0;
+                gap: clamp(10px, 2vw, 28px);
+            }
+
+            .metric-item {
+                min-width: 0;
+                flex: 1;
+                text-align: center;
+            }
+            .to-do,
+            .navcard {
+                margin-top: 0;
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .quicklinks-area,
+            .todo-area {
+                align-self: start;
+            }
+
+            /* Desktop */
+            .metrics-area {
+                grid-column: 1 / span 2;
+            }
+            .quicklinks-area {
+                grid-column: 1;
+                grid-row: 2;
+            }
+            .carousel-area {
+                grid-column: 1;
+                grid-row: 3;
+            }
+            .todo-area {
+                grid-column: 2;
+                grid-row: 2 / span 2;
+            }
+
+            /* Mobile + Tablet */
+            @media (max-width: 1024px) {
+                .homepage-grid {
+                    grid-template-columns: 1fr;
+                }
+                .metrics-area { order: 1; }
+                .todo-area { order: 2; }
+                .quicklinks-area { order: 3; }
+                .carousel-area { order: 4; }
+
+                .metrics-area, .todo-area, .quicklinks-area, .carousel-area {
+                    grid-column: 1;
+                    grid-row: auto;
+                }
+            }
+
+            /* Container-based fallback (Tablet) */
+            body.tablet-mode .homepage-grid {
+                grid-template-columns: 1fr;
+            }
+            body.tablet-mode .metrics-area { order: 1; }
+            body.tablet-mode .todo-area { order: 2; }
+            body.tablet-mode .quicklinks-area { order: 3; }
+            body.tablet-mode .carousel-area { order: 4; }
+            body.tablet-mode .metrics-area, 
+            body.tablet-mode .todo-area, 
+            body.tablet-mode .quicklinks-area, 
+            body.tablet-mode .carousel-area {
+                grid-column: 1;
+                grid-row: auto;
+            }
+
+            /* ===============================
+   METRICS
+   =============================== */
+            /* Outer card */
+            .profile-metrics-card {
+                width: 100%;
+                box-sizing: border-box;
+
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background: #fff;
+                border-radius: 12px;
+                padding: 20px 28px;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            }
+
+            /* LEFT SIDE */
+            .profile-left {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+            }
+
+            /* Avatar */
+            .profile-avatar {
+                position: relative;
+                width: 48px;
+                height: 48px;
+                border-radius: 50%;
+                background: #f1f1f1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            .profile-img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                border-radius: 50%;
+            }
+
+            .profile-fallback {
+                width: 250px;
+                height: 250px;
+
+                background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='11.8' fill='%23ffffff' fill-opacity='0.8' stroke='%23c4161c' stroke-width='1'/><path d='M12 11c2.1 0 3.8-1.7 3.8-3.8S14.1 3.4 12 3.4 8.2 5.1 8.2 7.2 9.9 11 12 11zm0 2.1c-2.8 0-7.8 1.4-7.8 4v1.2h15.6v-1.2c0-2.6-5-4-7.8-4z' fill='%23c4161c'/></svg>");
+
+                background-repeat: no-repeat;
+                background-position: center;
+                background-size: contain;
+            }
+
+            /* Name */
+            .user-name {
+                font-size: 16px;
+                font-weight: 600;
+            }
+
+            /* RIGHT SIDE METRICS */
+            .profile-right {
+                display: flex;
+                align-items: center;
+                gap: 28px;
+            }
+
+            .metric-item {
+                text-align: center;
+                min-width: 70px;
+            }
+
+            .metric-value {
+                font-size: 22px;
+                font-weight: 600;
+            }
+
+            .metric-label {
+                font-size: 12px;
+                margin-top: 4px;
+            }
+
+            /* Divider */
+            .metric-divider {
+                width: 1px;
+                height: 36px;
+                background: #e0e0e0;
+            }
+
+            /* Colors */
+            .red {
+                color: #c4161c;
+            }
+            .orange {
+                color: #f59e0b;
+            }
+            .green {
+                color: #2e7d32;
+            }
+
+            /* ===============================
+   RESPONSIVE (MEDIA QUERIES + CONTAINER MODES)
+   =============================== */
+
+            /* --- TABLET / SMALL DESKTOP (Max 1024px) --- */
+            @media (max-width: 1024px) {
+                .homepage-grid {
+                    grid-template-columns: 1fr;
+                }
+                .metrics-area { order: 1; }
+                .todo-area { order: 2; }
+                .quicklinks-area { order: 3; }
+                .carousel-area { order: 4; }
+
+                .metrics-area, .todo-area, .quicklinks-area, .carousel-area {
+                    grid-column: 1;
+                    grid-row: auto;
+                }
+            }
+            /* Container Mirror (Tablet) */
+            body.tablet-mode .homepage-grid,
+            body.mobile-mode .homepage-grid {
+                grid-template-columns: 1fr;
+            }
+            body.tablet-mode .metrics-area, body.mobile-mode .metrics-area { order: 1; grid-column: 1; grid-row: auto; }
+            body.tablet-mode .todo-area, body.mobile-mode .todo-area { order: 2; grid-column: 1; grid-row: auto; }
+            body.tablet-mode .quicklinks-area, body.mobile-mode .quicklinks-area { order: 3; grid-column: 1; grid-row: auto; }
+            body.tablet-mode .carousel-area, body.mobile-mode .carousel-area { order: 4; grid-column: 1; grid-row: auto; }
+
+
+            @media (max-width: 768px) {
+                .homepage-grid {
+                    padding: 12px; /* Reduce padding on mobile */
+                }
+                /* Metrics Card Stacking */
+                .profile-metrics-card {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    padding: 16px;
+                    gap: 16px;
+                }
+                .profile-left, .profile-right {
+                    width: 100%;
+                }
+                .profile-right {
+                    justify-content: space-between;
+                    gap: 0;
+                }
+                .metric-divider { display: none; }
+                .metric-item { flex: 1; text-align: center; }
+
+                /* Todo Header Stacking */
+                .header {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 12px;
+                }
+                .header-right {
+                    width: 100%;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                }
+                #searchContainer {
+                    width: 100%;
+                }
+                #searchTranscript {
+                    width: 100%; /* Full width search on mobile */
+                }
+
+                /* Quicklinks Grid to Stack */
+                .ql-cell {
+                    display: block;
+                    width: 100% !important; /* Force full width */
+                    margin-bottom: 12px;
+                    box-sizing: border-box;
+                }
+                .ql-row {
+                    display: block;
+                }
+
+                /* Table Scroll Container */
+                .to-do { padding: 15px; width: 100%; box-sizing: border-box; }
+                
+                /* Ensure table doesn't force page width */
+                #tableScroll {
+                    width: 100%;
+                    overflow-x: auto;
+                    display: block;
+                }
+                #pnlMyTraining { min-width: 600px; } /* Keep scrolling trigger */
+            }
+
+            /* Container Mirror (Mobile) */
+            body.mobile-mode .homepage-grid {
+                padding: 12px;
+            }
+            body.mobile-mode .profile-metrics-card {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 16px;
+                gap: 16px;
+            }
+            body.mobile-mode .profile-left, 
+            body.mobile-mode .profile-right {
+                width: 100%;
+            }
+            body.mobile-mode .profile-right {
+                justify-content: space-between;
+                gap: 0;
+            }
+            body.mobile-mode .metric-divider { display: none; }
+            body.mobile-mode .metric-item { flex: 1; text-align: center; }
+
+            body.mobile-mode .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            body.mobile-mode .header-right {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            body.mobile-mode #searchContainer { width: 100%; }
+            body.mobile-mode #searchTranscript { width: 100%; }
+
+            body.mobile-mode .ql-cell {
+                display: block;
+                width: 100% !important;
+                margin-bottom: 12px;
+                box-sizing: border-box;
+            }
+            body.mobile-mode .ql-row { display: block; }
+
+            body.mobile-mode .to-do { padding: 15px; width: 100%; box-sizing: border-box; }
+            body.mobile-mode #tableScroll { width: 100%; overflow-x: auto; display: block; }
+            body.mobile-mode #pnlMyTraining { min-width: 600px; }
+
+            /* ===============================
+   TODO LIST
+   =============================== */
+            .to-do {
+                background: #fff;
+                border-radius: 8px;
+                padding: 16px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            }
+
+            .header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding-bottom: 15px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+                font-weight: 700;
+                color: #333;
+                margin: 0;
+            }
+
+            .header-right {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+            }
+
+            .icon-btn {
+                background: none;
+                border: none;
+                padding: 0;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                color: #3529b1;
+                transition: color 0.2s;
+            }
+
+            .icon-btn:hover {
+                color: #1a126b;
+            }
+
+            .icon-btn svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            .btntest {
+                background-color: #1a126b;
+                color: #fff;
+                border: none;
+                border-radius: 25px;
+                padding: 10px 24px;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background-color 0.2s;
+            }
+
+            .btntest:hover {
+                background-color: #0d0935;
+            }
+
+            #searchContainer {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                position: relative;
+            }
+
+            #searchToggle {
+                width: 20px;
+                cursor: pointer;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 12px;
+            }
+            th {
+                cursor: pointer;
+            }
+
+            #tableScroll {
+                overflow-y: auto;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            #tableScroll.has-scroll {
+                max-height: calc(100vh - 320px);
+            }
+
+            @media (max-width: 768px) {
+                #pnlMyTraining { min-width: 600px; }
+                .to-do {
+                    padding: 20px 15px;
+                }
+                .header {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 12px;
+                }
+                .header-right {
+                    width: 100%;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                }
+                .btntest {
+                    width: 100%;
+                    text-align: center;
+                }
+            }
+
+            body.mobile-mode #pnlMyTraining { min-width: 600px; }
+            body.mobile-mode .to-do {
+                padding: 20px 15px; /* Significantly reduced horizontal padding */
+            }
+            body.mobile-mode .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            body.mobile-mode .header-right {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            body.mobile-mode .btntest {
+                width: 100%;
+                text-align: center;
+            }
+
+            .training-action-button {
+                min-width: 120px;
+                padding: 6px 14px;
+                text-align: center;
+                cursor: pointer;
+            }
+            .training-action-button,
+            .training-action-button * {
+                pointer-events: auto;
+            }
+
+            #tableScroll a {
+                pointer-events: auto;
+            }
+
+            /* ===============================
+   QUICK LINKS
+   =============================== */
+            .quicklinks-area,
+            .carousel-area {
+                padding: 0;
+                background: transparent;
+                box-shadow: none;
+            }
+
+            /* ===============================
+   CAROUSEL
+   =============================== */
+            .carousel {
+                overflow: hidden;
+                position: relative;
+            }
+            .slides {
+                display: flex;
+                transition: transform 0.5s ease;
+            }
+            .slide-page {
+                min-width: 100%;
+            }
+            .dots {
+                text-align: center;
+                margin-top: 8px;
+            }
+            .dot-btn {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                background: #ccc;
+                border-radius: 50%;
+                margin: 0 4px;
+                cursor: pointer;
+            }
+            .dot-btn.active {
+                background: #333;
+            }
+        </style>
+    </head>
+
+    <body>
+        <main class="homepage-grid">
+            <!-- METRICS -->
+            <section class="metrics-area">
+                <div class="profile-metrics-card">
+                    <!-- LEFT: Avatar + Name -->
+                    <div class="profile-left">
+                        <div class="profile-avatar">
+                            <img
+                                class="profile-img"
+                                src=""
+                                alt="User profile"
+                                onerror="this.style.display = 'none'"
+                            />
+                            <span
+                                class="profile-fallback"
+                                aria-hidden="true"
+                            ></span>
+                        </div>
+
+                        <div class="user-name" id="userName"></div>
+                    </div>
+
+                    <!-- RIGHT: Metrics -->
+                    <div class="profile-right">
+                        <div class="metric-item">
+                            <div id="pastDueValue" class="metric-value red">
+                                0
+                            </div>
+                            <div class="metric-label">Past Due</div>
+                        </div>
+
+                        <div class="metric-divider"></div>
+
+                        <div class="metric-item">
+                            <div id="dueSoonValue" class="metric-value orange">
+                                0
+                            </div>
+                            <div class="metric-label">Due Soon</div>
+                        </div>
+
+                        <div class="metric-divider"></div>
+
+                        <div class="metric-item">
+                            <div id="completedValue" class="metric-value green">
+                                0
+                            </div>
+                            <div class="metric-label">Completed</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TODO -->
+
+            <section class="todo-area">
+                <div class="to-do">
+                    <div class="header">
+                        <h1 id="todoHeadingCount">To Do List (0)</h1>
+
+                        <div class="header-right">
+                            <div id="searchContainer">
+                                <button
+                                    class="icon-btn"
+                                    id="searchToggle"
+                                    type="button"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line
+                                            x1="21"
+                                            y1="21"
+                                            x2="16.65"
+                                            y2="16.65"
+                                        ></line>
+                                    </svg>
+                                </button>
+                                <div id="searchBox" style="display: none">
+                                    <input
+                                        id="searchTranscript"
+                                        type="text"
+                                        placeholder="Search..."
+                                    />
+                                </div>
+                            </div>
+
+                            <button
+                                class="icon-btn"
+                                type="button"
+                                onclick="downloadTodoCSV()"
+                                title="Download CSV"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path
+                                        d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"
+                                    ></path>
+                                    <polyline
+                                        points="7 10 12 15 17 10"
+                                    ></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                            </button>
+
+                            <button
+                                class="icon-btn"
+                                type="button"
+                                onclick="printTodoPDF()"
+                                title="Print PDF"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <polyline
+                                        points="6 9 6 2 18 2 18 9"
+                                    ></polyline>
+                                    <path
+                                        d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+                                    ></path>
+                                    <rect
+                                        x="6"
+                                        y="14"
+                                        width="12"
+                                        height="8"
+                                    ></rect>
+                                </svg>
+                            </button>
+
+                            <!-- Access-controlled Training Removal Button -->
+                            <span
+                                id="ht-training-removal"
+                                data-access-training-removal="{Access_Training_Removal}"
+                                style="display: none"
+                            ></span>
+
+                            <button
+                                class="btntest"
+                                type="button"
+                                onclick="
+                                    window.location.href =
+                                        '/catalog/CustomPage.aspx?id=221000520'
+                                "
+                            >
+                                Request Training Removal
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="tableScroll">
+                        <table id="pnlMyTraining">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <!-- Icon Column -->
+                                    <th onclick="sortTable('title', this)">
+                                        TRAINING TITLE
+                                        <span class="sort-svg hidden">
+                                            <svg
+                                                width="10"
+                                                height="10"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <polyline
+                                                    points="6 9 12 15 18 9"
+                                                ></polyline>
+                                            </svg>
+                                        </span>
+                                    </th>
+                                    <th onclick="sortTable('status', this)">
+                                        Status
+                                        <span class="sort-svg hidden">
+                                            <svg
+                                                width="10"
+                                                height="10"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <polyline
+                                                    points="6 9 12 15 18 9"
+                                                ></polyline>
+                                            </svg>
+                                        </span>
+                                    </th>
+                                    <th onclick="sortTable('dueDate', this)">
+                                        Due Date
+                                        <span class="sort-svg visible desc">
+                                            <svg
+                                                width="10"
+                                                height="10"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <polyline
+                                                    points="6 9 12 15 18 9"
+                                                ></polyline>
+                                            </svg>
+                                        </span>
+                                    </th>
+
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trainingTableBody">
+                                <tr>
+                                    <td colspan="5">
+                                        Waiting for user context…
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- QUICK LINKS -->
+            <section class="quicklinks-area">
+                <!-- ================= QUICK LINKS WIDGET ================= -->
+
+                <style>
+                    .navcard {
+                        position: relative;
+                        width: 97%;
+                        overflow: hidden;
+                        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+                        font-family: Arial, sans-serif;
+                        border-radius: 10px;
+                        border: none;
+                        background: #fff;
+                        text-align: center;
+                        padding: 12px;
+                    }
+
+                    .ql-grid {
+                        display: table;
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+
+                    .ql-row {
+                        display: table-row;
+                    }
+
+                    .ql-cell {
+                        display: table-cell;
+                        width: 50%;
+                        padding: 20px;
+                        border: 1px solid #ccc;
+                        border-radius: 25px;
+                        vertical-align: middle;
+                    }
+
+                    .ql-cell a {
+                        text-decoration: none;
+                        color: #0c0c0c;
+                        font-size: 14px;
+                    }
+
+                    .ql-cell img {
+                        width: 72px;
+                        height: auto;
+                        display: block;
+                        margin: 0 auto 8px;
+                    }
+
+                    @media (max-width: 768px) {
+                        .ql-row { display: block; }
+                        .ql-cell {
+                            display: block;
+                            width: 100% !important;
+                            margin-bottom: 12px;
+                            box-sizing: border-box;
+                        }
+                    }
+
+                    body.mobile-mode .ql-row { display: block; }
+                    body.mobile-mode .ql-cell {
+                        display: block;
+                        width: 100% !important;
+                        margin-bottom: 12px;
+                        box-sizing: border-box;
+                    }
+                </style>
+
+                <div class="navcard">
+                    <!-- CSOD Manager Flag -->
+                    <span
+                        id="ht"
+                        data-welcome-page-manager="{welcome-page-manager}"
+                        style="display: none"
+                    >
+                    </span>
+
+                    <div class="ql-grid">
+                        <!-- Row 1 -->
+                        <div class="ql-row">
+                            <div class="ql-cell">
+                                <a
+                                    href="https://jnj3-data-pilot.csod.com/LMS/UserTranscript/MainView.aspx"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="https://dev.dxchcm.com/clients/jnj/img/i-nav-transcript.svg"
+                                        alt="My Transcript"
+                                    />
+                                    <strong>My Transcript</strong>
+                                </a>
+                            </div>
+
+                            <div class="ql-cell">
+                                <a
+                                    href="https://jnj3-data-pilot.csod.com/catalog/CustomPage.aspx?id=221000518"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="https://dev.dxchcm.com/clients/jnj/img/i-nav-help.svg"
+                                        alt="Help"
+                                    />
+                                    <strong>Help</strong>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Row 2 -->
+                        <div class="ql-row">
+                            <div class="ql-cell">
+                                <a
+                                    href="https://jnj3-data-pilot.csod.com/ui/lms-learner-playlist/UsersPlaylists"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="https://dev.dxchcm.com/clients/jnj/img/i-nav-playlists.svg"
+                                        alt="Playlists"
+                                    />
+                                    <strong>Playlists</strong>
+                                </a>
+                            </div>
+
+                            <div class="ql-cell">
+                                <a
+                                    href="https://home.jnj.com/sites/j-j-learn/SitePageModern/1327031/j-j-learn"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="https://dev.dxchcm.com/clients/jnj/img/i-nav-jnjlearn.svg"
+                                        alt="Learn"
+                                    />
+                                    <strong>Learn</strong>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Row 3 -->
+                        <div class="ql-row">
+                            <div class="ql-cell">
+                                <a
+                                    href="https://jnj3-data-pilot.csod.com/Analytics/ReportBuilder/index.aspx"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="https://dev.dxchcm.com/clients/jnj/img/i-nav-reporting.svg"
+                                        alt="Reporting"
+                                    />
+                                    <strong>Reporting 2.0</strong>
+                                </a>
+                            </div>
+
+                            <div class="ql-cell mgrOnly">
+                                <a
+                                    href="https://jnj3-data-pilot.csod.com/MyTeam/MyTeam.aspx"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="https://dev.dxchcm.com/clients/jnj/img/i-nav-team.svg"
+                                        alt="My Team"
+                                    />
+                                    <strong>My Team</strong>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    // GLOBAL CONFIGURATION
+                    const CSOD_BASE_URL = "https://jnj3-data-pilot.csod.com";
+                    const PROFILE_KEY = "CSOD_USER_PROFILE";
+                    const METRICS_KEY = "CSOD_METRICS_DATA";
+
+                    const resizeObserver = new ResizeObserver(entries => {
+                        for (let entry of entries) {
+                            checkResponsiveness();
+                        }
+                    });
+
+                    function checkResponsiveness() {
+                        const iframeWidth = document.documentElement.clientWidth;
+                        const realViewportWidth = (window.visualViewport) ? window.visualViewport.width : window.innerWidth;
+                        
+                        // Use the smaller of the two to detect mobile/tablet constraints
+                        const width = Math.min(iframeWidth, realViewportWidth);
+                        
+                        console.log("[Responsiveness] Effective Width:", Math.round(width) + "px");
+
+                        document.body.classList.toggle("tablet-mode", width < 1024);
+                        document.body.classList.toggle("mobile-mode", width < 768);
+                    }
+
+                    // Listen to both container changes and actual viewport changes (zoom/device mode)
+                    if (window.visualViewport) {
+                        window.visualViewport.addEventListener('resize', checkResponsiveness);
+                    }
+                    window.addEventListener('resize', checkResponsiveness);
+
+                    // Listen for "REAL_WIDTH" from Internal Widget (If supported in future)
+                    window.addEventListener("message", (e) => {
+                        if (e.data?.type === "REAL_WIDTH") {
+                            console.log("[Responsiveness] Forced Real Width:", e.data.width + "px");
+                            const width = e.data.width;
+                            document.body.classList.toggle("tablet-mode", width < 1024);
+                            document.body.classList.toggle("mobile-mode", width < 768);
+                        }
+                    });
+
+                    document.addEventListener("DOMContentLoaded", function () {
+                        resizeObserver.observe(document.documentElement);
+                        const flag = document
+                            .getElementById("ht-training-removal")
+                            ?.getAttribute("data-access-training-removal");
+
+                        const btn = document.querySelector(".btntest");
+
+                        // CSOD unresolved tokens contain "{"
+                        const hasAccess = flag && flag.indexOf("{") === -1;
+
+                        if (hasAccess) {
+                            btn.style.display = "inline-flex";
+                        } else {
+                            btn.style.display = "none";
+                        }
+                    });
+
+                    function downloadTodoCSV() {
+                        const rows = document.querySelectorAll(
+                            "#pnlMyTraining tbody tr",
+                        );
+                        let csv = [];
+
+                        // Header
+                        csv.push(["Title", "Status", "Due Date"].join(","));
+
+                        rows.forEach((row) => {
+                            if (row.style.display === "none") return;
+
+                            const cells = row.querySelectorAll("td");
+                            if (cells.length < 3) return;
+
+                            const title = cells[0].innerText.replace(
+                                /"/g,
+                                '""',
+                            );
+                            const status = cells[1].innerText.replace(
+                                /"/g,
+                                '""',
+                            );
+                            const dueDate = cells[2].innerText.replace(
+                                /"/g,
+                                '""',
+                            );
+
+                            csv.push(`"${title}","${status}","${dueDate}"`);
+                        });
+
+                        if (csv.length === 1) {
+                            alert("No data to export");
+                            return;
+                        }
+
+                        const blob = new Blob([csv.join("\n")], {
+                            type: "text/csv;charset=utf-8;",
+                        });
+                        const url = URL.createObjectURL(blob);
+
+                        const link = document.createElement("a");
+                        link.href = url;
+                        link.download = "todo-list.csv";
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                    }
+
+                    function printTodoPDF() {
+                        const printStyle = document.createElement("style");
+                        printStyle.innerHTML = `
+                        @media print {
+                        body * {
+                            visibility: hidden;
+                        }
+                        .to-do, .to-do * {
+                            visibility: visible;
+                        }
+                        .to-do {
+                            position: absolute;
+                            left: 0;
+                            top: 0;
+                            width: 100%;
+                        }
+                        button, input, img {
+                            display: none !important;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                        }
+                        th, td {
+                            border: 1px solid #000;
+                            padding: 6px;
+                            font-size: 12px;
+                        }
+                        }
+                    `;
+                        document.head.appendChild(printStyle);
+                        window.print();
+                        setTimeout(
+                            () => document.head.removeChild(printStyle),
+                            500,
+                        );
+                    }
+
+                    function updateUIPersonalization() {
+                        const nameEl = document.getElementById("userName");
+                        if (!nameEl) return;
+
+                        const raw = localStorage.getItem(PROFILE_KEY);
+                        if (!raw) {
+                            nameEl.textContent = "Loading Profile...";
+                            return;
+                        }
+
+                        let profile;
+                        try {
+                            profile = JSON.parse(raw);
+                        } catch {
+                            return;
+                        }
+
+                        const { firstName, lastName } = profile || {};
+                        if (firstName || lastName) {
+                            nameEl.textContent =
+                                `${firstName || ""} ${lastName || ""}`.trim();
+                        }
+                    }
+                    function updateQuickLinks() {
+                        const raw = localStorage.getItem(PROFILE_KEY);
+                        if (!raw) return;
+
+                        let profile;
+                        try {
+                            profile = JSON.parse(raw);
+                        } catch {
+                            return;
+                        }
+
+                        const managerRaw = String(
+                            profile.isManager || "",
+                        ).trim();
+                        const isManager = managerRaw === "No";
+
+                        document.querySelectorAll(".mgrOnly").forEach((el) => {
+                            el.style.display = isManager ? "" : "none";
+                        });
+                    }
+
+                    // (function () {
+                    //     const ht = document.getElementById("ht");
+                    //     if (!ht) return;
+
+                    //     let isManager = ht.getAttribute(
+                    //         "data-welcome-page-manager",
+                    //     );
+
+                    //     // CSOD returns "{}" when user is NOT a manager
+                    //     if (!isManager || isManager.indexOf("{") > -1) {
+                    //         isManager = false;
+                    //     } else {
+                    //         isManager = true;
+                    //     }
+
+                    //     document.querySelectorAll(".mgrOnly").forEach((el) => {
+                    //         el.style.display = isManager ? "" : "none";
+                    //     });
+                    // })();
+                </script>
+
+                <!-- ================= END QUICK LINKS WIDGET ================= -->
+            </section>
+
+            <!-- CAROUSEL -->
+            <section class="carousel-area">
+                <!-- ================= CAROUSEL WIDGET ================= -->
+
+                <style>
+                    .carousel {
+                        position: relative;
+                        width: 100%;
+                        overflow: hidden;
+                        border-radius: 10px;
+                        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+                        background: #fff;
+                    }
+
+                    .slides {
+                        display: flex;
+                        transition: transform 0.5s ease-in-out;
+                        width: 100%;
+                    }
+
+                    .slide-page {
+                        min-width: 100%;
+                        box-sizing: border-box;
+                        padding: 0;
+                    }
+
+                    .slide-card {
+                        background: #fff;
+                        border-radius: 12px;
+                        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+                        overflow: hidden;
+                        text-align: center;
+                    }
+
+                    .carousel-text {
+                        padding: 12px 16px 16px;
+                    }
+
+                    .carousel-text span {
+                        display: block;
+                        font-weight: 700;
+                        font-size: 14px;
+                        margin-bottom: 4px;
+                    }
+
+                    .carousel-text p {
+                        margin: 0;
+                        font-size: 13px;
+                        line-height: 1.4;
+                    }
+
+                    .slide-page img {
+                        width: 100%;
+                        height: 260px;
+                        object-fit: contain;
+                        background: #fff;
+                        display: block;
+                    }
+
+                    .dots {
+                        text-align: center;
+                        padding: 8px 0 12px;
+                    }
+
+                    .dot-btn {
+                        display: inline-block;
+                        width: 10px;
+                        height: 10px;
+                        margin: 0 4px;
+                        border-radius: 50%;
+                        background: #cfcfcf;
+                        cursor: pointer;
+                    }
+
+                    .dot-btn.active {
+                        background: #d32f2f;
+                    }
+
+                    @media (max-width: 768px) {
+                        .slide-page {
+                            padding: 8px;
+                        }
+                    }
+
+                    body.mobile-mode .slide-page {
+                        padding: 8px;
+                    }
+                </style>
+
+                <div class="carousel" id="carousel">
+                    <div class="slides" id="slides">
+                        <!-- Slide 1 -->
+                        <div class="slide-page">
+                            <div class="slide-card">
+                                <a href="/catalog/CustomPage.aspx?id=221000518">
+                                    <img
+                                        src="./assets/images/laptop.png"
+                                        alt="2025 Schedule of Enterprise-wide Required Training"
+                                        style="object-fit: contain;"
+                                    />
+                                    <div class="carousel-text">
+                                        <span
+                                            >2025 Schedule of Enterprise-wide
+                                            Required Training</span
+                                        >
+                                        <p></p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Slide 2 -->
+                        <div class="slide-page">
+                            <div class="slide-card">
+                                <a
+                                    href="/ui/lms-learner-playlist/UsersPlaylists"
+                                >
+                                    <img
+                                        src="./assets/images/laptop.png"
+                                        alt="Do you need admin access to Summit?"
+                                    />
+                                    <div class="carousel-text">
+                                        <span
+                                            >Do you need admin access to
+                                            Summit?</span
+                                        >
+                                        <p>
+                                            Click this banner for instructions
+                                            to request administrative access to
+                                            Summit (e.g., GLA, BLA, LCLA, etc.).
+                                        </p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Slide 3 -->
+                        <div class="slide-page">
+                            <div class="slide-card">
+                                <a
+                                    href="https://home.jnj.com/sites/j-j-learn/SitePageModern/1327031/j-j-learn"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <img
+                                        src="./assets/images/laptop.png"
+                                        alt="Summit Copydown Schedule"
+                                        style="object-fit: contain;"
+                                    />
+                                    <div class="carousel-text">
+                                        <span>Summit Copydown Schedule</span>
+                                        <p>
+                                            <strong
+                                                ><em
+                                                    >Summit Admins –
+                                                </em></strong
+                                            >
+                                            Be ready when a Summit
+                                            non-Production environment is going
+                                            to be offline for a copydown. Click
+                                            here to view the 2025 copydown
+                                            schedule.
+                                        </p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dots">
+                        <span class="dot-btn active"></span>
+                        <span class="dot-btn"></span>
+                        <span class="dot-btn"></span>
+                    </div>
+                </div>
+
+                <!-- ================= END CAROUSEL WIDGET ================= -->
+                <script>
+                    (function initCarousel() {
+                        const slidesContainer =
+                            document.getElementById("slides");
+                        const dots = document.querySelectorAll(".dot-btn");
+
+                        if (!slidesContainer) {
+                            console.warn("Carousel: #slides not found");
+                            return;
+                        }
+
+                        let slideIndex = 0;
+                        let timer;
+                        const interval = 4000;
+
+                        function showSlide(index) {
+                            const slides =
+                                slidesContainer.querySelectorAll(".slide-page");
+                            if (!slides.length) return;
+
+                            slideIndex =
+                                (index + slides.length) % slides.length;
+                            slidesContainer.style.transform = `translateX(-${slideIndex * 100}%)`;
+
+                            dots.forEach((dot, i) =>
+                                dot.classList.toggle(
+                                    "active",
+                                    i === slideIndex,
+                                ),
+                            );
+                        }
+
+                        function start() {
+                            clearInterval(timer);
+                            timer = setInterval(
+                                () => showSlide(slideIndex + 1),
+                                interval,
+                            );
+                        }
+
+                        showSlide(0);
+                        start();
+
+                        dots.forEach((dot, i) => {
+                            dot.addEventListener("click", () => {
+                                showSlide(i);
+                                start();
+                            });
+                        });
+                    })();
+                </script>
+            </section>
+        </main>
+
+        <!-- ===============================
+     YOUR SCRIPT (UNCHANGED)
+     =============================== -->
+
+        <script>
+            // script.js (full) - UPDATED
+            // - Client-only "Part of" info icon: derives curricula from ParentCurriculumTitle
+            // - Reads LoType (preferred) and falls back to other fields
+            // - Robust normalization to remove invisible chars / NBSP / BOM
+            // - Deterministic mapping from type -> icon + action (Curriculum, Online Class, Material, External, Video)
+            // - Special-case: "Standard Operating Procedures" => "Sign"
+            // - Hides completed / archived / removed items
+            // - Per-row debug logs to help diagnose mismatches
+            // - Injected CSS + modal helpers for "Part of" popup
+            // - Uses GET /getTranscript?username=<user>
+
+            // -------- UI: Search toggle + filtering --------
+            document.addEventListener("DOMContentLoaded", function () {
+                const toggleIcon = document.getElementById("searchToggle");
+                const searchBox = document.getElementById("searchBox");
+                const input = document.getElementById("searchTranscript");
+                const table = document.getElementById("pnlMyTraining");
+                if (!table) {
+                    console.warn("Transcript table not found (pnlMyTraining).");
+                    return;
+                }
+
+                // Inject styles & ensure modal exists for "Part of"
+                injectInfoIconStyles();
+                ensurePartOfModal();
+
+                // Toggle search box visibility
+                toggleIcon?.addEventListener("click", function () {
+                    if (searchBox.style.display === "inline-block") {
+                        searchBox.style.display = "none";
+                        input.value = "";
+                        resetRows();
+                    } else {
+                        searchBox.style.display = "inline-block";
+                        input.focus();
+                    }
+                });
+
+                // Close search box on outside click
+                document.addEventListener("click", function (event) {
+                    const isClickInside =
+                        (searchBox && searchBox.contains(event.target)) ||
+                        (toggleIcon && toggleIcon.contains(event.target));
+                    if (
+                        !isClickInside &&
+                        searchBox.style.display === "inline-block"
+                    ) {
+                        searchBox.style.display = "none";
+                        input.value = "";
+                        resetRows();
+                    }
+                });
+
+                // Search filter input
+                input?.addEventListener("keyup", function () {
+                    const filter = this.value.toLowerCase();
+                    const rows = table.getElementsByTagName("tr");
+                    for (let i = 1; i < rows.length; i++) {
+                        const text = rows[i].innerText.toLowerCase();
+                        rows[i].style.display = text.includes(filter)
+                            ? ""
+                            : "none";
+                    }
+                });
+
+                function resetRows() {
+                    const rows = table.getElementsByTagName("tr");
+                    for (let i = 1; i < rows.length; i++) {
+                        rows[i].style.display = "";
+                    }
+                }
+
+                // Load data once DOM is ready
+                window.addEventListener("message", (e) => {
+                    // if (e.origin !== "https://jnj3-data-pilot.csod.com") return;
+                    if (e.origin !== "http://localhost:9000") return;
+
+                    if (e.data?.type === "USER_CONTEXT") {
+                        setTimeout(() => {
+                            const newUserId = String(e.data.userID);
+
+                            // 🛡️ IDENTITY GUARD: Clear old user data if switching users
+                            const storedProfileRaw =
+                                localStorage.getItem(PROFILE_KEY);
+                            if (storedProfileRaw) {
+                                try {
+                                    const oldProfile =
+                                        JSON.parse(storedProfileRaw);
+                                    if (
+                                        String(oldProfile.userId) !== newUserId
+                                    ) {
+                                        console.warn(
+                                            "[Identity Guard] User Switch Detected. Clearing stale cache.",
+                                        );
+                                        localStorage.removeItem(PROFILE_KEY);
+                                        localStorage.removeItem(METRICS_KEY);
+                                        // Reset UI to loading state
+                                        document.getElementById(
+                                            "userName",
+                                        ).textContent = "Syncing Profile...";
+                                        document.getElementById(
+                                            "pastDueValue",
+                                        ).textContent = "-";
+                                        document.getElementById(
+                                            "dueSoonValue",
+                                        ).textContent = "-";
+                                        document.getElementById(
+                                            "completedValue",
+                                        ).textContent = "-";
+                                    }
+                                } catch (err) {
+                                    localStorage.removeItem(PROFILE_KEY);
+                                }
+                            }
+
+                            sessionStorage.setItem("userId", newUserId);
+
+                            const userProfile = {
+                                userId: newUserId,
+                                firstName: e.data.firstName,
+                                lastName: e.data.lastName,
+                                jobTitle: e.data.jobTitle,
+                                isManager: e.data.rawManagerValue,
+                            };
+
+                            localStorage.setItem(
+                                PROFILE_KEY,
+                                JSON.stringify(userProfile),
+                            );
+
+                            // ✅ Trigger UI updates ONLY now that identity is confirmed
+                            updateUIPersonalization();
+                            updateQuickLinks();
+                            loadTranscriptData(Number(newUserId));
+                        }, 5000); // 5000 = 5 seconds delay
+                    }
+                });
+                // user = Number(sessionStorage.getItem("userId"));
+                // loadTranscriptData(user)
+            });
+
+            // Full page reload every 5 minutes (preserved behavior)
+            // setInterval(() => {
+            //   location.reload();
+            // }, 300000);
+
+            // -------- Sorting helpers --------
+            function updateBodyScrollToggle() {
+                const wrapper = document.getElementById("tableScroll");
+                const tbody = document.getElementById("trainingTableBody");
+                const count = tbody.querySelectorAll("tr").length;
+                if (count > 12) {
+                    wrapper.classList.add("has-scroll");
+                } else {
+                    wrapper.classList.remove("has-scroll");
+                    wrapper.style.maxHeight = "";
+                }
+            }
+
+            // -------- Data loader & rendering --------
+            async function loadTranscriptData(userID) {
+                console.log("loadTranscriptData function started");
+                let externalID = "";
+
+                // const API_BASE = "http://localhost:9001"; // update if needed
+                // const userID = "TruptiM";                 // update if needed
+                const tableBody = document.getElementById("trainingTableBody");
+                if (!tableBody) {
+                    console.warn("trainingTableBody element not found.");
+                    return;
+                }
+
+                tableBody.innerHTML =
+                    "<tr><td colspan='5'><div class='loader'></div></td></tr>";
+
+                try {
+                    if (Number.isInteger(userID)) {
+                        const url = `/getTranscript?userID=${parseInt(userID, 10)}`;
+                        const response = await fetch(url);
+
+                        if (!response.ok) {
+                            console.log(response);
+                            throw new Error(
+                                `Transcript API Failed${response.status}`,
+                            );
+                        }
+                        const v1Data = await response.json();
+                        const results = v1Data?.data?.results;
+                        if (!results || !results[0].externalId) {
+                            throw new Error(
+                                `externalid not found in v1 response`,
+                            );
+                        }
+                        console.log("results", results);
+                        console.log("Result Not found");
+                        externalID = results[0].externalId;
+                    }
+                    // ✅ Use 'username' (server expects this)
+                    console.log("Reached and script updated");
+                    console.log("Legacy:", externalID);
+                    console.log("V1:", userID);
+                    const url =
+                        "/gettasks?externalID=" +
+                        encodeURIComponent(externalID) +
+                        "&userID=" +
+                        parseInt(userID, 10);
+                    const response = await fetch(url, {
+                        method: "GET",
+                        credentials: "omit",
+                        cache: "no-store",
+                        headers: { Accept: "application/json" },
+                    });
+
+                    if (!response.ok) {
+                        const text = await response.text().catch(() => "");
+                        console.error(
+                            "API returned non-OK status:",
+                            response.status,
+                            text.slice(0, 1000),
+                        );
+                        tableBody.innerHTML = `<tr><td colspan='5' style="text-align:center; padding: 20px;">
+                            <div style="color: #c4161c; font-weight: bold;">Unable to load tasks</div>
+                            <div style="font-size: 12px; color: #666;">Server returned status ${response.status}. Please try again later.</div>
+                        </td></tr>`;
+                        return;
+                    }
+
+                    const contentType =
+                        response.headers.get("content-type") || "";
+                    if (!contentType.includes("application/json")) {
+                        const body = await response.text().catch(() => "");
+                        console.error(
+                            "Unexpected response content-type:",
+                            contentType,
+                            "body:",
+                            body.slice(0, 1000),
+                        );
+                        tableBody.innerHTML = `<tr><td colspan='5'>Error loading data (invalid format). See console.</td></tr>`;
+                        return;
+                    }
+
+                    const payload = await response.json();
+
+                    // Try to find the actual transcripts array in several possible shapes
+                    const csod = payload.csod || payload;
+                    console.debug("CSOD parsed object:", csod);
+                    let transcripts = [];
+                    if (csod && csod.data && Array.isArray(csod.data.results)) {
+                        transcripts = csod.data.results;
+                    } else if (csod && Array.isArray(csod.data)) {
+                        csod.data.forEach((d) => {
+                            if (Array.isArray(d.Transcripts))
+                                transcripts.push(...d.Transcripts);
+                            else if (Array.isArray(d.results))
+                                transcripts.push(...d.results);
+                            else if (Array.isArray(d)) transcripts.push(...d);
+                        });
+                    } else if (csod && Array.isArray(csod)) {
+                        transcripts = csod;
+                    } else if (csod && Array.isArray(csod.Transcripts)) {
+                        transcripts = csod.Transcripts;
+                    } else if (csod && csod.data && Array.isArray(csod.data)) {
+                        transcripts = csod.data.flatMap((d) =>
+                            Array.isArray(d.Transcripts) ? d.Transcripts : [],
+                        );
+                    } else {
+                        const found = [];
+                        (function findItems(obj) {
+                            if (!obj || typeof obj !== "object") return;
+                            if (
+                                obj.Title ||
+                                obj.title ||
+                                obj.learningTitle ||
+                                obj.LoType
+                            ) {
+                                found.push(obj);
+                                return;
+                            }
+                            for (const k of Object.keys(obj)) findItems(obj[k]);
+                        })(csod);
+                        transcripts = found;
+                    }
+
+                    tableBody.innerHTML = "";
+
+                    // Normalizer: remove BOM/zero-width/NBSP, collapse whitespace, lowercase
+                    function normalize(s) {
+                        if (s == null) return "";
+                        return String(s)
+                            .replace(/[\uFEFF\u200B\u200C\u200D\u00A0]/g, " ")
+                            .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
+                            .replace(/[^\S\r\n]+/g, " ")
+                            .trim()
+                            .toLowerCase();
+                    }
+
+                    // Hide completed/archived/removed items
+                    function isHiddenItem(item) {
+                        if (!item || typeof item !== "object") return false;
+                        if (
+                            item.isRemoved === true ||
+                            String(item.isRemoved).toLowerCase() === "true"
+                        )
+                            return true;
+                        if (
+                            item.isArchived === true ||
+                            String(item.isArchived).toLowerCase() === "true"
+                        )
+                            return true;
+
+                        const status = normalize(
+                            item.status || item.Status || item.Progress || "",
+                        );
+                        const statusGroup = normalize(
+                            item.statusGroup || item.StatusGroup || "",
+                        );
+                        const completedDateRaw =
+                            item.completedDate ||
+                            item.CompletedDate ||
+                            item.CompletionDate ||
+                            item.completed ||
+                            "";
+                        const hasCompletedDate =
+                            completedDateRaw !== null &&
+                            String(completedDateRaw).trim() !== "" &&
+                            String(completedDateRaw).toLowerCase() !== "null" &&
+                            String(completedDateRaw).toLowerCase() !==
+                                "undefined";
+
+                        if (
+                            status.includes("completed") ||
+                            statusGroup.includes("completed") ||
+                            hasCompletedDate
+                        )
+                            return true;
+
+                        return false;
+                    }
+
+                    // Prefer LoType then other fields when extracting "type"
+                    function getTypeRaw(item) {
+                        return (
+                            item.LoType ||
+                            item.Lo_Type ||
+                            item.trainingType ||
+                            item.training_type ||
+                            item.Type ||
+                            item.Training_Type ||
+                            item.TypeCode ||
+                            item.LoTypeName ||
+                            ""
+                        );
+                    }
+
+                    // Map training type -> display + icon (returns iconHtml string)
+            function mapTrainingTypeToIcon(trainingTypeRaw) {
+                const s = normalize(trainingTypeRaw || "");
+                if (s.includes("curriculum")) return { typeDisplay: "Curriculum", iconHtml: svgBooks() };
+                
+                if (s.includes("online") || s.includes("class") || s.includes("virtual") || s.includes("webinar"))
+                    return { typeDisplay: "Online Class", iconHtml: svgLaptop() };
+                
+                if (s.includes("material") || s.includes("document") || s.includes("doc") || s.includes("pdf") || s.includes("manual"))
+                    return { typeDisplay: "Material", iconHtml: svgFolder() };
+                
+                if (s.includes("external") || s.includes("vendor") || s.includes("third party") || s.includes("third-party") || s.includes("externaltraining"))
+                    return { typeDisplay: "External Training", iconHtml: svgGlobeLink() };
+                
+                if (s.includes("video")) return { typeDisplay: "Video", iconHtml: svgFolder() };
+
+                if (s.includes("test") || s.includes("assessment") || s.includes("exam"))
+                    return { typeDisplay: "Test", iconHtml: '<span class="lo-sprite ico-test"></span>' };
+
+                if (s.includes("standard operating procedure") || s.includes("sop") || s.includes("control document"))
+                    return { typeDisplay: "SOP/Document", iconHtml: '<span class="lo-sprite ico-sop"></span>' };
+
+                // Fallback: Use the system's raw name if available, otherwise "Training"
+                const fallbackName = trainingTypeRaw ? 
+                    trainingTypeRaw.charAt(0).toUpperCase() + trainingTypeRaw.slice(1).toLowerCase() : 
+                    "Training";
+
+                return { typeDisplay: fallbackName, iconHtml: svgPlaceholder() };
+            }
+
+                    // Determine action text for a row (returns string or null to skip)
+                    function determineActionText(
+                        item,
+                        typeDisplay,
+                        trainingTypeRaw,
+                        status,
+                    ) {
+                        if (
+                            item.isRemoved === true ||
+                            String(item.isRemoved).toLowerCase() === "true"
+                        )
+                            return null;
+                        if (
+                            item.isArchived === true ||
+                            String(item.isArchived).toLowerCase() === "true"
+                        )
+                            return null;
+
+                        const statusNorm = normalize(
+                            status || item.Status || item.status || "",
+                        );
+                        const statusGroupNorm = normalize(
+                            item.statusGroup || item.StatusGroup || "",
+                        );
+                        const completedDateRaw =
+                            item.completedDate ||
+                            item.CompletedDate ||
+                            item.CompletionDate ||
+                            item.completed ||
+                            "";
+                        const hasCompletedDate =
+                            completedDateRaw !== null &&
+                            String(completedDateRaw).trim() !== "" &&
+                            String(completedDateRaw).toLowerCase() !== "null" &&
+                            String(completedDateRaw).toLowerCase() !==
+                                "undefined";
+
+                        if (
+                            statusNorm.includes("completed") ||
+                            statusGroupNorm.includes("completed") ||
+                            hasCompletedDate
+                        )
+                            return "Completed";
+
+                        const tRawNorm = normalize(trainingTypeRaw || "");
+                        const tDisplayNorm = normalize(typeDisplay || "");
+
+                        // SPECIAL CASE: Standard Operating Procedures -> Sign
+                        if (
+                            tRawNorm.includes(
+                                "standard operating procedures",
+                            ) ||
+                            tDisplayNorm.includes(
+                                "standard operating procedures",
+                            ) ||
+                            normalize(
+                                item.Title || item.learningTitle || "",
+                            ).includes("standard operating procedures")
+                        ) {
+                            return "Sign";
+                        }
+
+                        // Prioritized rules
+                        if (
+                            tDisplayNorm.includes("curriculum") ||
+                            tRawNorm.includes("curriculum")
+                        )
+                            return "Open Curriculum";
+
+                        if (
+                            tDisplayNorm.includes("online") ||
+                            tRawNorm.includes("online") ||
+                            tDisplayNorm.includes("class") ||
+                            tRawNorm.includes("class") ||
+                            tDisplayNorm.includes("virtual") ||
+                            tRawNorm.includes("virtual")
+                        ) {
+                            return "Launch";
+                        }
+
+                        if (
+                            tDisplayNorm.includes("material") ||
+                            tRawNorm.includes("material") ||
+                            tDisplayNorm.includes("document") ||
+                            tRawNorm.includes("document") ||
+                            tRawNorm.includes("pdf") ||
+                            tRawNorm.includes("doc")
+                        ) {
+                            if (
+                                statusNorm.includes(
+                                    "pending completion signature",
+                                ) ||
+                                (statusNorm.includes("pending completion") &&
+                                    statusNorm.includes("signature"))
+                            ) {
+                                return "Sign";
+                            }
+                            return "Mark Complete";
+                        }
+
+                        if (
+                            tDisplayNorm.includes("external") ||
+                            tRawNorm.includes("external") ||
+                            tRawNorm.includes("vendor") ||
+                            tRawNorm.includes("third-party") ||
+                            tRawNorm.includes("third party")
+                        ) {
+                            return "Mark Complete";
+                        }
+
+                        if (
+                            tDisplayNorm.includes("video") ||
+                            tRawNorm.includes("video")
+                        )
+                            return "Mark Complete";
+
+                        // Fallback: try combined fields
+                        const combined = [
+                            item.LoType,
+                            item.trainingType,
+                            item.Type,
+                            item.providerName,
+                            item.provider,
+                            item.Provider,
+                            item.Title,
+                            item.learningTitle,
+                            item.trainingVersion,
+                            item.trainingPurpose,
+                        ]
+                            .filter(Boolean)
+                            .join(" ");
+                        const combinedNorm = normalize(combined);
+                        if (
+                            combinedNorm.includes(
+                                "standard operating procedures",
+                            )
+                        )
+                            return "Sign";
+                        if (combinedNorm.includes("curriculum"))
+                            return "Open Curriculum";
+                        if (
+                            combinedNorm.includes("online") &&
+                            combinedNorm.includes("class")
+                        )
+                            return "Launch";
+                        if (
+                            combinedNorm.includes("material") ||
+                            combinedNorm.includes("document") ||
+                            combinedNorm.includes("pdf")
+                        )
+                            return "Mark Complete";
+                        if (
+                            combinedNorm.includes("external") &&
+                            combinedNorm.includes("vendor")
+                        )
+                            return "Mark Complete";
+
+                        // Nothing matched: return View (and log diagnostics)
+                        try {
+                            const rawTrainingType =
+                                trainingTypeRaw ?? getTypeRaw(item);
+                            console.debug(
+                                "ROW DECIDE -> View (no match) - diagnostics:",
+                                {
+                                    title:
+                                        item.Title ||
+                                        item.learningTitle ||
+                                        item.Title,
+                                    rawTrainingType,
+                                    normalizedTrainingType:
+                                        normalize(rawTrainingType),
+                                    charCodes: Array.from(
+                                        String(rawTrainingType || ""),
+                                    ).map((c) => c.charCodeAt(0)),
+                                    providerName:
+                                        item.providerName ||
+                                        item.provider ||
+                                        item.Provider,
+                                    status: item.status || item.Status,
+                                },
+                            );
+                        } catch (e) {
+                            console.debug(
+                                "ROW DECIDE -> View (no match) - diagnostics error:",
+                                e,
+                            );
+                        }
+                        return "View";
+                    }
+
+                    // Update To Do heading based on visible (non-hidden) count
+                    const visibleCount = transcripts.filter(
+                        (t) => !isHiddenItem(t),
+                    ).length;
+                    const todoHeading =
+                        document.getElementById("todoHeadingCount");
+                    if (todoHeading) {
+                        todoHeading.textContent = `To Do List (${visibleCount})`;
+                    }
+
+                    // ---- Derive "Part of" curricula list without server PartOf ----
+                    function derivePartOf(item) {
+                        // Prefer structured ParentCurriculum from server (title + url + loid)
+                        const parent =
+                            item.ParentCurriculum || item.parentCurriculum;
+                        if (parent && (parent.title || parent.url)) {
+                            return [
+                                {
+                                    title: parent.title || "",
+                                    url: parent.url || null,
+                                    loid: parent.loid || null,
+                                },
+                            ];
+                        }
+
+                        // Prefer arrays if server sends them in future
+                        if (Array.isArray(item.PartOf)) return item.PartOf;
+                        if (Array.isArray(item.partOf)) return item.partOf;
+
+                        // Normalize comma-separated strings
+                        if (typeof item.PartOf === "string") {
+                            return item.PartOf.split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                        }
+                        if (typeof item.partOf === "string") {
+                            return item.partOf
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                        }
+
+                        // Fall back to a single parent curriculum title (no URL)
+                        const parentTitle =
+                            item.ParentCurriculumTitle ||
+                            item.parentCurriculumTitle ||
+                            "";
+                        return parentTitle ? [parentTitle] : [];
+                    }
+
+                    // Render rows
+                    let anyRendered = false;
+                    transcripts.forEach((item) => {
+                        try {
+                            if (isHiddenItem(item)) return;
+
+                            const title =
+                                item.Title ||
+                                item.Title ||
+                                item.learningTitle ||
+                                item.learning_title ||
+                                "N/A";
+                            const status =
+                                item.Status ||
+                                item.status ||
+                                item.Progress ||
+                                "";
+                            const trainingTypeRaw = getTypeRaw(item);
+                            const { typeDisplay, iconHtml } =
+                                mapTrainingTypeToIcon(trainingTypeRaw);
+                            const actionText = determineActionText(
+                                item,
+                                typeDisplay,
+                                trainingTypeRaw,
+                                status,
+                            );
+                            if (actionText === null) return;
+
+                            console.debug("ROW MAPPED:", {
+                                title,
+                                trainingTypeRaw,
+                                typeDisplay,
+                                chosenAction: actionText,
+                            });
+
+                            const tr = document.createElement("tr");
+
+                            // DATE BASED HIGHLIGHTING
+                            const dueDateRaw =
+                                item.DueDate ||
+                                item.dueDate ||
+                                item.due ||
+                                item.Due ||
+                                item.assignedDate ||
+                                "";
+
+                            if (isValidDateValue(dueDateRaw)) {
+                                const s = String(dueDateRaw).trim();
+                                let dueTime = 0;
+                                const parsed = Date.parse(s);
+                                if (!isNaN(parsed)) {
+                                    dueTime = parsed;
+                                } else {
+                                    const m =
+                                        /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+                                    if (m) {
+                                        const [_, dd, mm, yyyy] = m;
+                                        dueTime = new Date(
+                                            yyyy,
+                                            mm - 1,
+                                            dd,
+                                        ).getTime();
+                                    }
+                                }
+
+                                if (dueTime > 0) {
+                                    const today = new Date();
+                                    today.setHours(0, 0, 0, 0);
+                                    const due = new Date(dueTime);
+                                    due.setHours(0, 0, 0, 0);
+
+                                    const diffDays = Math.ceil(
+                                        (due.getTime() - today.getTime()) /
+                                            (1000 * 60 * 60 * 24),
+                                    );
+
+                                    if (diffDays < 0) {
+                                        tr.classList.add("past-due-row");
+                                    } else if (diffDays <= 30) {
+                                        tr.classList.add("due-soon-row");
+                                    }
+                                }
+                            }
+
+                            // --- Icon cell ---
+                            const tdIcon = document.createElement("td");
+                            tdIcon.innerHTML = iconHtml || "";
+                            tdIcon.title = typeDisplay || "Training Icon";
+
+                            // --- Title cell with title + info icon ---
+                            const tdTitle = document.createElement("td");
+                            const titleLink = document.createElement("a");
+                            // ( This is a new addition that needs to be added to the aws )
+                            const titleLaunchUrl =
+                                item.LaunchUrl ||
+                                item.LaunchURL ||
+                                item.Launch ||
+                                "";
+
+                            if (titleLaunchUrl) {
+                                titleLink.href =
+                                    toAbsoluteCsodUrl(titleLaunchUrl);
+                                titleLink.target = "_blank";
+                                titleLink.rel = "noopener noreferrer";
+                            } else {
+                                // fallback ONLY if LaunchUrl is missing
+                                titleLink.href = `${CSOD_BASE_URL}/phnx/driver.aspx?routename=Social/UniversalProfile/Transcript`;
+                            }
+
+                            titleLink.textContent = title;
+                            titleLink.className = "training-title-link";
+
+                            // titleLink.textContent = title;
+                            // titleLink.className = "training-title-link";
+                            titleLink.target = "_blank";
+                            titleLink.rel = "noopener noreferrer";
+
+                            tdTitle.appendChild(titleLink);
+
+                            // --- Info icon: only if we can derive at least one curriculum title ---
+                            const partOf = derivePartOf(item);
+                            if (partOf.length > 0) {
+                                const infoBtn =
+                                    document.createElement("button");
+                                infoBtn.type = "button";
+                                infoBtn.className = "info-icon";
+                                infoBtn.setAttribute(
+                                    "aria-label",
+                                    `Part of curricula for ${title}`,
+                                );
+                                infoBtn.title = "Part of";
+                                infoBtn.textContent = "i"; // i in circle
+                                infoBtn.dataset.partof = JSON.stringify(partOf);
+
+                                infoBtn.addEventListener("click", () =>
+                                    openPartOfModal(partOf),
+                                );
+                                infoBtn.addEventListener("keydown", (e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        openPartOfModal(partOf);
+                                    }
+                                });
+
+                                tdTitle.appendChild(infoBtn);
+
+                                // Keep client-only payload (for fallback)
+                                infoBtn.dataset.partof = JSON.stringify(partOf);
+
+                                // If server provided ParentCurriculum with loid (or reuse item.LoId), wire backend call
+                                const parent =
+                                    item.ParentCurriculum ||
+                                    item.parentCurriculum;
+                                const loidFromParent =
+                                    parent &&
+                                    (parent.loid || parent.loid === item.LoId)
+                                        ? parent.loid || item.LoId
+                                        : null;
+
+                                if (loidFromParent) {
+                                    infoBtn.dataset.loid =
+                                        String(loidFromParent);
+                                    infoBtn.dataset.actorId = item.ActorId
+                                        ? String(item.ActorId)
+                                        : "TruptiM";
+                                }
+
+                                // Prefer backend if we have a loid; else fallback to client-only list
+                                infoBtn.addEventListener("click", (ev) => {
+                                    // Prevent bubbling to the document-level delegated listener
+                                    ev.stopPropagation();
+
+                                    // Shared debounce lock with the delegated listener
+                                    if (typeof window !== "undefined") {
+                                        if (window.__partofClickLock) return;
+                                        window.__partofClickLock = true;
+                                        setTimeout(() => {
+                                            window.__partofClickLock = false;
+                                        }, 250);
+                                    }
+
+                                    const haveServerLoid =
+                                        !!infoBtn.dataset.loid;
+                                    lastOpener = infoBtn;
+                                    if (haveServerLoid) {
+                                        openPartOfModalFromServer({
+                                            objectId: infoBtn.dataset.loid,
+                                            actorId:
+                                                infoBtn.dataset.actorId ||
+                                                "TruptiM",
+                                        });
+                                    } else {
+                                        // Client-only fallback: list-only renderer
+                                        openPartOfModal(partOf);
+                                    }
+                                });
+
+                                tdTitle.appendChild(infoBtn);
+                            }
+
+                            // --- Due date cell ---
+                            const tdDue = document.createElement("td");
+                            // tdDue.textContent = formatDateToDDMMYYYY(dueDateRaw);
+                            //Due Date is true then We are display None
+                            function isValidDateValue(raw) {
+                                // Treat booleans and their string forms as invalid/missing
+                                if (raw === true || raw === false) return false;
+                                const s = String(raw ?? "")
+                                    .trim()
+                                    .toLowerCase();
+                                if (!s) return false;
+                                if (
+                                    s === "true" ||
+                                    s === "false" ||
+                                    s === "null" ||
+                                    s === "undefined"
+                                )
+                                    return false;
+
+                                // If it matches DD/MM/YYYY, it's valid
+                                if (/^\d{2}\/\d{2}\/\d{4}$/.test(s))
+                                    return true;
+
+                                // Try Date.parse for ISO/native formats
+                                const parsed = Date.parse(s);
+                                return !isNaN(parsed);
+                            }
+                            //DueDate is None if it is true
+                            tdDue.textContent = isValidDateValue(dueDateRaw)
+                                ? formatDateToMMDDYYYY(
+                                      String(dueDateRaw).trim(),
+                                  )
+                                : "None";
+
+                            const tdStatus = document.createElement("td");
+                            tdStatus.textContent = status;
+
+                            const tdAction = document.createElement("td");
+                            const LaunchUrl =
+                                item.LaunchUrl ||
+                                item.LaunchURL ||
+                                item.Launch ||
+                                "#";
+                            const anchor = document.createElement("a");
+                            // anchor.href = toAbsoluteCsodUrl(LaunchUrl);
+                            if (
+                                actionText.toLowerCase() === "launch" &&
+                                typeDisplay.toLowerCase().includes("online")
+                            ) {
+                                // Online Class → SCORM
+                                anchor.href =
+                                    "https://jnj.csod.com/LMS/scorm/LaunchLo.aspx?objectId=" +
+                                    encodeURIComponent(item.LoId);
+                                anchor.target = "_top";
+                            } else if (
+                                actionText.toLowerCase() === "mark complete" &&
+                                typeDisplay.toLowerCase().includes("external")
+                            ) {
+                                anchor.href = `${CSOD_BASE_URL}/LMS/catalog/ExTrainMarkComplete.aspx?exTrainId=` +
+                                    encodeURIComponent(item.LoId);
+                                anchor.target = "_top";
+                            } else {
+                                // Everything else → keep existing behavior
+                                anchor.href = toAbsoluteCsodUrl(
+                                    item.LaunchUrl ||
+                                        item.LaunchURL ||
+                                        item.Launch ||
+                                        "#",
+                                );
+                                anchor.target = "_blank";
+                            }
+
+                            anchor.target = "_blank";
+                            anchor.rel = "noopener noreferrer";
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.textContent = actionText;
+                            btn.className = "training-action-button action-btn";
+                            btn.setAttribute(
+                                "data-action",
+                                actionText.toLowerCase().replace(/\s+/g, "-"),
+                            );
+                            btn.setAttribute(
+                                "data-training-type",
+                                typeDisplay || "",
+                            );
+                            btn.setAttribute("data-title", title);
+                            anchor.appendChild(btn);
+                            tdAction.appendChild(anchor);
+
+                            tr.appendChild(tdIcon);
+                            tr.appendChild(tdTitle);
+                            tr.appendChild(tdStatus);
+                            tr.appendChild(tdDue);
+                            tr.appendChild(tdAction);
+
+                            // Minimal dataset keys for reliable sorting
+                            tr.dataset.title = String(title || "")
+                                .toLowerCase()
+                                .trim();
+                            tr.dataset.status = String(status || "")
+                                .toLowerCase()
+                                .trim();
+                            (function setDueEpoch(row, raw) {
+                                const s = String(raw || "").trim();
+                                let epoch = Number.POSITIVE_INFINITY; // "N/A" -> bottom in ASC
+                                if (s) {
+                                    const parsed = Date.parse(s); // ISO / native formats
+                                    if (!isNaN(parsed)) {
+                                        epoch = parsed;
+                                    } else {
+                                        const m =
+                                            /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(
+                                                s,
+                                            ); // DD/MM/YYYY
+                                        if (m) {
+                                            const [_, dd, mm, yyyy] = m;
+                                            epoch = Date.UTC(
+                                                Number(yyyy),
+                                                Number(mm) - 1,
+                                                Number(dd),
+                                            );
+                                        }
+                                    }
+                                }
+                                row.dataset.duedate = String(epoch);
+                            })(tr, dueDateRaw);
+
+                            tableBody.appendChild(tr);
+                            anyRendered = true;
+                        } catch (rowErr) {
+                            console.error(
+                                "Error building row for item:",
+                                rowErr,
+                                item,
+                            );
+                        }
+                    });
+
+                    // Toggle scroll: show scrollbar only when more than 12 records
+                    updateBodyScrollToggle();
+
+                    if (!anyRendered) {
+                        tableBody.innerHTML = `<tr><td colspan="5">Your To Do List is empty</td></tr>`;
+                    }
+                    showTranscriptCounts(userID);
+                } catch (error) {
+                    console.error("Error loading transcript:", error);
+                    if (tableBody) {
+                        tableBody.innerHTML =
+                            "<tr><td colspan='5'>Error loading data. Check console and server logs.</td></tr>";
+                    }
+                }
+            }
+
+            // -------- Icon helpers & Date formatter --------
+            function svgLaptop() {
+                // Online Class (Laptop)
+                return '<span class="lo-sprite ico-laptop"></span>';
+            }
+            function svgFolder() {
+                // Material (Document)
+                return '<span class="lo-sprite ico-doc"></span>';
+            }
+            function svgGlobeLink() {
+                // External Training (Globe)
+                return '<span class="lo-sprite ico-globe"></span>';
+            }
+            function svgBooks() {
+                // Curriculum (Books)
+                return '<span class="lo-sprite ico-books"></span>';
+            }
+            function svgPlaceholder() {
+                // Unknown
+                return '<span class="lo-sprite ico-unknown"></span>';
+            }
+            function formatDateToMMDDYYYY(dateStr) {
+                if (!dateStr) return "N/A";
+                const s = String(dateStr).trim();
+                const dmyMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+                if (dmyMatch) {
+                    const [_, dd, mm, yyyy] = dmyMatch;
+                    return `${mm}/${dd}/${yyyy}`;
+                }
+                const hasTimezone = /[zZ][\+\-]\d{2}:\d{2}[\+\-]\d{4}$/.test(s);
+                const d = new Date(s);
+                if (isNaN(d.getTime())) return s === "" ? "N/A" : s;
+                const day = hasTimezone ? d.getUTCDate() : d.getDate();
+                const month =
+                    (hasTimezone ? d.getUTCMonth() : d.getMonth()) + 1;
+                const year = hasTimezone ? d.getUTCFullYear() : d.getFullYear();
+                const pad = (n) => n.toString().padStart(2, "0");
+                return `${pad(month)}/${pad(day)}/${year}`;
+            }
+
+            let sortState = {
+                title: "asc",
+                status: "asc",
+                dueDate: "asc",
+            };
+
+            function clearSvg() {
+                document.querySelectorAll(".sort-svg").forEach((svg) => {
+                    svg.classList.remove("asc", "desc", "visible");
+                    svg.classList.add("hidden");
+                });
+            }
+
+            function sortTable(column, th) {
+                const tbody = document.getElementById("trainingTableBody");
+                const rows = Array.from(tbody.querySelectorAll("tr"));
+
+                rows.sort((a, b) => {
+                    if (column === "title") {
+                        return sortState.title === "asc"
+                            ? a.dataset.title.localeCompare(b.dataset.title)
+                            : b.dataset.title.localeCompare(a.dataset.title);
+                    }
+                    if (column === "status") {
+                        if (a.dataset.status !== b.dataset.status) {
+                            return sortState.status === "asc"
+                                ? a.dataset.status.localeCompare(
+                                      b.dataset.status,
+                                  )
+                                : b.dataset.status.localeCompare(
+                                      a.dataset.status,
+                                  );
+                        }
+                        // tie-breaker by due date (numeric epoch)
+                        const ad = Number(a.dataset.duedate),
+                            bd = Number(b.dataset.duedate);
+                        return ad - bd;
+                    }
+                    if (column === "dueDate") {
+                        const ad = Number(a.dataset.duedate),
+                            bd = Number(b.dataset.duedate);
+                        return sortState.dueDate === "asc" ? ad - bd : bd - ad;
+                    }
+                });
+
+                clearSvg();
+                const svg = th.querySelector(".sort-svg");
+                if (!svg) return;
+                svg.classList.remove("hidden");
+                svg.classList.add("visible");
+                if (sortState[column] === "asc") {
+                    svg.classList.add("asc");
+                    sortState[column] = "desc";
+                } else {
+                    svg.classList.add("desc");
+                    sortState[column] = "asc";
+                }
+
+                tbody.innerHTML = "";
+                rows.forEach((row) => tbody.appendChild(row));
+                updateBodyScrollToggle();
+            }
+
+            // -------- PartOf Modal (created dynamically) --------
+            function injectInfoIconStyles() {
+                if (document.getElementById("info-icon-styles")) return;
+                const style = document.createElement("style");
+                style.id = "info-icon-styles";
+                style.textContent = `
+            /* Info icon (i in a circle) */
+            .info-icon {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              width: 24px; /* bigger touch target */
+              height: 24px;
+              margin-left: 6px;
+              border-radius: 50%;
+              border: 2px solid #3529b1ff;
+              color: #1331ccff;
+              font-size: 12px;
+              font-weight: 600;
+              background: white;
+              cursor: pointer;
+              line-height: 1;
+            }
+            .info-icon:hover { background: #eef3ff; }
+            /* Modal overlay */
+            .modal {
+              position: fixed;
+              inset: 0;
+              background: rgba(0,0,0,0.4);
+              display: none;
+              align-items: center;
+              justify-content: center;
+              z-index: 2147483646; /* very high to beat any overlay */
+              pointer-events: auto; /* ensure clicks are accepted */
+            }
+            .modal[aria-hidden="false"] { display: flex; }
+            .modal-content {
+              position: relative;
+              background: #fff;
+              padding: 16px 20px;
+              border-radius: 8px;
+              min-width: 280px;
+              max-width: 520px;
+              box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+              z-index: 2147483647; /* clickable above overlay */
+              pointer-events: auto; /* ensure clicks are accepted */
+            }
+            .modal-content h3 { margin: 0 0 10px; }
+            .modal-content ul { margin: 10px 0 0; padding-left: 18px; }
+            .close-btn { float: right; border: none; background: transparent; font-size: 20px; cursor: pointer; }
+            /* Clickable curriculum titles */
+            .partof-link {
+              color: #1331ccff;
+              text-decoration: none;
+              pointer-events: auto;
+            }
+            .modal-content a { pointer-events: auto !important; } /* override any global CSS */
+            .partof-link:hover,
+            .partof-link:focus {
+              text-decoration: underline;
+              outline: none;
+            }
+            .partof-link:focus {
+              outline: 2px solid #1331ccff;
+              outline-offset: 2px;
+            }
+            /* Make the whole list item clickable (larger hit area) */
+            .clickable-li { cursor: pointer; }
+            .clickable-li:hover { text-decoration: underline; }
+            /* Status/Error inside modal */
+            .partof-status { margin: 6px 0 10px; color: #666; font-size: 13px; }
+            .partof-error { margin: 6px 0 10px; color: #c0392b; font-size: 13px; }
+            `;
+                document.head.appendChild(style);
+            }
+
+            // ---- PartOf Modal (NO header link; list-only) ----
+            function ensurePartOfModal() {
+                let modal = document.getElementById("partof-modal");
+                if (modal) return modal;
+                modal = document.createElement("div");
+                modal.id = "partof-modal";
+                modal.className = "modal";
+                modal.setAttribute("aria-hidden", "true");
+                modal.setAttribute("role", "dialog");
+                modal.setAttribute("aria-labelledby", "partof-title");
+                modal.setAttribute("aria-modal", "true");
+
+                const content = document.createElement("div");
+                content.className = "modal-content";
+                content.setAttribute("role", "document");
+
+                const closeBtn = document.createElement("button");
+                closeBtn.className = "close-btn";
+                closeBtn.type = "button";
+                closeBtn.setAttribute("aria-label", "Close");
+                closeBtn.textContent = "×";
+
+                // Static title only (no header link)
+                const titleEl = document.createElement("h3");
+                titleEl.id = "partof-title";
+                titleEl.textContent = "Part of";
+
+                const statusEl = document.createElement("p");
+                statusEl.id = "partof-status";
+                statusEl.className = "partof-status";
+                statusEl.style.display = "none";
+                statusEl.setAttribute("aria-live", "polite");
+
+                const errorEl = document.createElement("p");
+                errorEl.id = "partof-error";
+                errorEl.className = "partof-error";
+                errorEl.style.display = "none";
+                errorEl.setAttribute("aria-live", "assertive");
+
+                const list = document.createElement("ul");
+                list.id = "partof-list";
+
+                content.append(closeBtn, titleEl, statusEl, errorEl, list);
+                modal.appendChild(content);
+                document.body.appendChild(modal);
+                return modal;
+            }
+
+            // ---- Helpers ----
+
+            function toAbsoluteCsodUrl(u) {
+                if (!u) return "#";
+                const s = String(u).trim();
+                if (s.startsWith("http://") || s.startsWith("https://"))
+                    return s;
+                if (s.startsWith("/")) return CSOD_BASE_URL.replace(/\/+$/, "") + s;
+                return (
+                    CSOD_BASE_URL.replace(/\/+$/, "") + "/" + s.replace(/^\/+/, "")
+                );
+            }
+
+            function sleep(ms) {
+                return new Promise((resolve) => setTimeout(resolve, ms));
+            }
+            function escapeHtml(input) {
+                // Robust single-pass escaping for HTML
+                const s = String(input ?? "");
+                const map = {
+                    "&": "&",
+                    "<": "<",
+                    ">": ">",
+                    '"': '"',
+                    "'": "'",
+                };
+                return s.replace(/[&<>\"']/g, (ch) => map[ch]);
+            }
+
+            function normalizeCurricula(items) {
+                if (!Array.isArray(items)) return [];
+                return items.map((item) => {
+                    if (typeof item === "string")
+                        return { title: item, url: null };
+                    if (item && typeof item === "object") {
+                        const title =
+                            item.title ?? item.name ?? item.text ?? "";
+                        const url = item.url ?? item.href ?? item.link ?? null;
+                        const loid = item.loid ?? null;
+                        return {
+                            title: String(title ?? ""),
+                            url: url ? String(url) : null,
+                            loid,
+                        };
+                    }
+                    return { title: "", url: null };
+                });
+            }
+
+            // ---- Globals for request control & focus restore ----
+            let currentPartOfController = null;
+            let lastOpener = null;
+
+            // ---- OPEN MODAL: list-only rendering (no header) ----
+            function openPartOfModal(curriculaTitles) {
+                const modal = ensurePartOfModal();
+                const content = modal.querySelector(".modal-content");
+                const list = modal.querySelector("#partof-list");
+                const closeBtn = modal.querySelector(".close-btn");
+                const statusEl = modal.querySelector("#partof-status");
+                const errorEl = modal.querySelector("#partof-error");
+                const titleEl = modal.querySelector("#partof-title");
+
+                // clear status/error
+                statusEl.style.display = "none";
+                errorEl.style.display = "none";
+                errorEl.textContent = "";
+
+                // List-only rendering
+                list.innerHTML = "";
+                const items = normalizeCurricula(curriculaTitles);
+
+                if (items.length) {
+                    for (const { title, url } of items) {
+                        const li = document.createElement("li");
+                        if (url) {
+                            li.classList.add("clickable-li");
+                            const a = document.createElement("a");
+                            a.textContent = title || "";
+                            a.href = url;
+                            a.className = "partof-link";
+                            a.setAttribute = ("target", "_blank");
+                            a.setAttribute = ("rel", "no");
+                            // Ensure anchor navigates even if default is blocked
+                            a.addEventListener("click", (ev) => {
+                                ev.preventDefault();
+                                ev.stopPropagation();
+                                console.log(
+                                    "[PartOf] List link clicked:",
+                                    a.href,
+                                );
+                                closeBtn.click();
+                                window.open(a.href, "_blank", "noopener"); // same tab
+                            });
+                            // Make whole list item clickable (larger hit area)
+                            li.addEventListener("click", (ev) => {
+                                ev.preventDefault();
+                                ev.stopPropagation();
+                                console.log("[PartOf] List item clicked:", url);
+                                closeBtn.click();
+                                window.location.href = url;
+                            });
+                            li.appendChild(a);
+                        } else {
+                            li.textContent = title || "";
+                        }
+                        list.appendChild(li);
+                    }
+                } else {
+                    const li = document.createElement("li");
+                    li.textContent = "Not part of any curriculum";
+                    list.appendChild(li);
+                }
+
+                // Title remains static (no header link)
+                titleEl.textContent = "Part of";
+
+                // Open
+                const previouslyFocused = document.activeElement;
+                lastOpener =
+                    previouslyFocused &&
+                    previouslyFocused instanceof HTMLElement
+                        ? previouslyFocused
+                        : null;
+                modal.setAttribute("aria-hidden", "false");
+                modal.style.display = "flex";
+                closeBtn.focus();
+
+                // Lock background scroll
+                const prevBodyOverflow = document.body.style.overflow;
+                document.body.style.overflow = "hidden";
+
+                // Focus trap
+                const focusable = content.querySelectorAll(
+                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+                );
+                const firstFocusable = focusable[0];
+                const lastFocusable = focusable[focusable.length - 1];
+                function trapFocus(e) {
+                    if (e.key !== "Tab") return;
+                    if (!focusable.length) return;
+                    if (e.shiftKey) {
+                        if (document.activeElement === firstFocusable) {
+                            e.preventDefault();
+                            lastFocusable.focus();
+                        }
+                    } else {
+                        if (document.activeElement === lastFocusable) {
+                            e.preventDefault();
+                            firstFocusable.focus();
+                        }
+                    }
+                }
+                function close() {
+                    modal.setAttribute("aria-hidden", "true");
+                    modal.style.display = "none";
+                    document.body.style.overflow = prevBodyOverflow || "";
+                    closeBtn.removeEventListener("click", close);
+                    modal.removeEventListener("click", backdropClose);
+                    document.removeEventListener("keydown", escClose);
+                    document.removeEventListener("keydown", trapFocus);
+                    // Cancel any in-flight request
+                    if (currentPartOfController) {
+                        currentPartOfController.abort();
+                        currentPartOfController = null;
+                    }
+                    // Restore focus to opener
+                    if (lastOpener && typeof lastOpener.focus === "function") {
+                        lastOpener.focus();
+                    }
+                }
+                function backdropClose(e) {
+                    if (e.target === modal) close();
+                }
+                function escClose(e) {
+                    if (e.key === "Escape") close();
+                }
+                closeBtn.addEventListener("click", close);
+                modal.addEventListener("click", backdropClose);
+                document.addEventListener("keydown", escClose);
+                document.addEventListener("keydown", trapFocus);
+            }
+
+            // ---- Client helper: call your backend /partof ----
+            async function openPartOfModalFromServer({
+                objectId,
+                actorId = "TruptiM",
+                originBase = "",
+            }) {
+                console.groupCollapsed("[Part Of Modal] Fetching Curriculum Details");
+                console.log("Input Parameters:", { objectId, actorId });
+
+                const modal = ensurePartOfModal();
+                const statusEl = modal.querySelector("#partof-status");
+                const errorEl = modal.querySelector("#partof-error");
+                const list = modal.querySelector("#partof-list");
+
+                // Validate objectId
+                if (
+                    !objectId ||
+                    typeof objectId !== "string" ||
+                    !objectId.trim()
+                ) {
+                    console.error("Invalid objectId provided");
+                    openPartOfModal([]); // will render "Not part of any curriculum"
+                    errorEl.textContent = "Missing or invalid curriculum ID.";
+                    errorEl.style.display = "block";
+                    console.groupEnd();
+                    return;
+                }
+
+                // Cancel prior request if any
+                if (currentPartOfController) {
+                    currentPartOfController.abort();
+                }
+                currentPartOfController = new AbortController();
+
+                // Show modal immediately with loading status
+                list.innerHTML = "";
+                errorEl.style.display = "none";
+                errorEl.textContent = "";
+                statusEl.innerHTML = "<div class='loader'></div>";
+                statusEl.style.display = "block";
+                modal.setAttribute("aria-hidden", "false");
+                modal.style.display = "flex";
+
+                // Lock background scroll while loading (will be kept until close)
+                const prevOverflow = document.body.style.overflow;
+                document.body.style.overflow = "hidden";
+
+                try {
+                    const qs = new URLSearchParams({
+                        objectId,
+                        actorId,
+                    }).toString();
+                    const res = await fetch(`/partof?${qs}`, {
+                        credentials: "include",
+                        signal: currentPartOfController.signal,
+                    });
+                    if (!res.ok)
+                        throw new Error(`Server /partof error ${res.status}`);
+                    const data = await res.json();
+                    statusEl.style.display = "none";
+
+                    // Extract and validate
+                    let url = (data?.url ?? "").toString().trim();
+                    const title = (data?.title ?? "").toString().trim();
+
+                    console.log("Server Response:", { title, url });
+
+                    // Normalize ONLY if the URL is relative (starts with '/')
+                    if (
+                        !originBase &&
+                        typeof window !== "undefined" &&
+                        window.location &&
+                        url.startsWith("/")
+                    ) {
+                        originBase = window.location.origin;
+                    }
+                    if (originBase && url.startsWith("/")) {
+                        url = originBase.replace(/\/+$/, "") + url;
+                    }
+
+                    const hasUrl = url.length > 0;
+
+                    // Render as a single list item (no header)
+                    const payload = [{ title, url: hasUrl ? url : null }];
+                    console.log("Final Modal Input:", payload);
+                    console.groupEnd();
+                    openPartOfModal(payload);
+                } catch (err) {
+                    if (err.name === "AbortError") {
+                        console.log("Request aborted (new request took over)");
+                        console.groupEnd();
+                        return;
+                    }
+                    console.error("Failed to fetch PartOf from server:", err);
+                    statusEl.style.display = "none";
+                    errorEl.textContent = "Failed to load. Please try again.";
+                    errorEl.style.display = "block";
+                    console.groupEnd();
+                } finally {
+                    // Keep scroll locked until user closes modal (handled in close())
+                }
+            }
+
+            // ---- Event delegation for info-icon with data-loid (uses shared lock) ----
+            injectInfoIconStyles();
+            document.addEventListener("click", (e) => {
+                const btn = e.target.closest(".info-icon[data-loid]");
+                if (!btn) return;
+
+                // Shared debounce lock
+                if (typeof window !== "undefined") {
+                    if (window.__partofClickLock) return;
+                    window.__partofClickLock = true;
+                    setTimeout(() => {
+                        window.__partofClickLock = false;
+                    }, 250);
+                }
+
+                const objectId = (btn.dataset.loid || "").trim(); // curriculum LOID (GUID)
+                const actorId = (btn.dataset.actorId || "TruptiM").trim();
+                lastOpener = btn;
+                openPartOfModalFromServer({ objectId, actorId });
+            });
+
+            // 🔄 IFRAME HEIGHT SYNC (Loop Proof)
+            let lastSentHeight = 0;
+            let resizeTimer = null;
+
+            function syncHeightWithCSOD() {
+                if (typeof window === 'undefined') return;
+                
+                // Measure the actual content wrapper, NOT the body/html which might grow
+                const wrapper = document.querySelector('.homepage-grid');
+                if (!wrapper) return;
+
+                const height = wrapper.scrollHeight; 
+
+                // Threshold check: Only update if height changed by > 10px
+                if (Math.abs(height - lastSentHeight) > 10) {
+                    lastSentHeight = height;
+                    
+                    const payload = { height: height + 50 }; // Small buffer
+                    window.parent.postMessage({ messageType: "resize", ...payload }, "*");
+                    window.parent.postMessage({ type: "RESIZE_IFRAME", ...payload }, "*");
+                    
+                    console.log("[Height Sync] Updated to:", height);
+                }
+            }
+
+            // Debounced observer
+            const heightSyncObserver = new MutationObserver(() => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(syncHeightWithCSOD, 200);
+            });
+            
+            // Only observe the content wrapper, not the whole body
+            const wrapper = document.querySelector('.homepage-grid');
+            if (wrapper) {
+                heightSyncObserver.observe(wrapper, { 
+                    childList: true, 
+                    subtree: true, 
+                    attributes: false // Ignore attribute changes (like class toggling)
+                });
+            }
+
+            // Sync on load and window resize (debounced)
+            window.addEventListener('load', syncHeightWithCSOD);
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(syncHeightWithCSOD, 200);
+            });
+
+            // -------- CONSOLIDATED DASHBOARD LOGIC (APPENDED) --------
+
+            /**
+             * FETCH METRICS: Counts for Past Due, Due Soon, and Completed
+             */
+            async function showTranscriptCounts(userID) {
+                console.groupCollapsed("[Metrics Manager] Fetching Counts for User:", userID);
+                try {
+                    const response = await fetch(
+                        `/getTranscript?userID=${parseInt(userID, 10)}`,
+                    );
+                    if (!response.ok) throw new Error("Metrics API failed");
+
+                    const payload = await response.json();
+                    console.log("Metrics Payload:", payload);
+                    const results = payload.data?.results || [];
+
+                    let pastDue = 0;
+                    let dueSoon = 0;
+                    let completed = 0;
+
+                    results.forEach((item) => {
+                        const status = (item.status || "").toLowerCase();
+                        const group = item.statusGroup || "";
+
+                        if (group === "Completed") {
+                            completed++;
+                        } else if (status.includes("past due")) {
+                            pastDue++;
+                        } else if (group === "In Progress") {
+                            dueSoon++;
+                        }
+                    });
+                    console.log("Calculated Totals:", { pastDue, dueSoon, completed });
+
+                    const pdEl = document.getElementById("pastDueValue");
+                    const dsEl = document.getElementById("dueSoonValue");
+                    const cpEl = document.getElementById("completedValue");
+
+                    if (pdEl) pdEl.textContent = pastDue;
+                    if (dsEl) dsEl.textContent = dueSoon;
+                    if (cpEl) cpEl.textContent = completed;
+                    
+                    console.log("Updating localStorage metrics cache...");
+                    
+                    /* clear storage if user changed */
+                    const stored = localStorage.getItem(METRICS_KEY);
+                    if (stored) {
+                        try {
+                            const previous = JSON.parse(stored);
+                            if (String(previous.userId) !== String(userID)) {
+                                console.log(`User changed from ${previous.userId} to ${userID}. Clearing cache.`);
+                                localStorage.removeItem(METRICS_KEY);
+                            }
+                        } catch {
+                            localStorage.removeItem(METRICS_KEY);
+                        }
+                    }
+
+                    /* store metrics */
+                    const metricsData = {
+                        userId: String(userID),
+                        pastDue,
+                        dueSoon,
+                        completed,
+                        timestamp: Date.now(),
+                    };
+
+                    localStorage.setItem(
+                        METRICS_KEY,
+                        JSON.stringify(metricsData),
+                    );
+                    console.groupEnd();
+                } catch (err) {
+                    console.error("Metrics load error:", err);
+                    console.groupEnd();
+                }
+            }
+        </script>
+    </body>
+</html>

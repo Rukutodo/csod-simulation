@@ -1,0 +1,141 @@
+<!doctype html>
+<html>
+    <head>
+        <style>
+            body {
+                font-family: sans-serif;
+                margin: 10px;
+            }
+            /* Monitoring Box Style */
+            #monitor {
+                position: fixed;
+                top: 5px;
+                right: 5px;
+                background: rgba(0, 0, 0, 0.8);
+                color: #00ff00;
+                padding: 8px;
+                border-radius: 5px;
+                font-family: monospace;
+                font-size: 11px;
+                z-index: 1000;
+                pointer-events: none;
+                line-height: 1.4;
+            }
+            .label {
+                color: #aaa;
+            }
+        </style>
+    </head>
+    <body>
+        <h3>Internal CSOD Widget</h3>
+
+        <!-- Diagnostic UI -->
+        <div id="monitor">
+            <div>
+                <span class="label">Iframe:</span>
+                <span id="winW">0</span>x<span id="winH">0</span>
+            </div>
+            <div>
+                <span class="label">Screen:</span>
+                <span id="scrW">0</span>x<span id="scrH">0</span>
+            </div>
+            <div>
+                <span class="label">Visual:</span>
+                <span id="visW">0</span>x<span id="visH">0</span>
+            </div>
+        </div>
+
+        <script>
+            console.log("[Internal Widget] Script loaded");
+
+            const currUser = "manager";
+            const Test_User = {
+                manager: {
+                    userID: "1220342",
+                    firstName: "Test",
+                    lastName: "User",
+                    jobTitle: "Manager",
+                    isManager: "No",
+                },
+                learner: {
+                    userID: "1220346",
+                    firstName: "Venu Gopal",
+                    lastName: "Potnuru",
+                    jobTitle: "Learner",
+                    isManager: "{welcome-page-manager}",
+                },
+            };
+
+            const user = Test_User[currUser];
+
+            console.log("[Internal Widget] USER_CONTEXT prepared", user);
+
+            // 1. Send User Context
+            window.parent.postMessage(
+                {
+                    type: "USER_CONTEXT",
+                    userID: user.userID,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    jobTitle: user.jobTitle,
+                    isManager: user.isManager,
+                },
+                "*",
+            );
+
+            console.log("[Internal Widget] USER_CONTEXT sent to parent");
+
+            // 2. Monitoring & Window Size Context
+            function updateMonitor() {
+                const winW = window.innerWidth;
+                const winH = window.innerHeight;
+                const scrW = window.screen.width;
+                const scrH = window.screen.height;
+                const visW = window.visualViewport
+                    ? Math.round(window.visualViewport.width)
+                    : winW;
+                const visH = window.visualViewport
+                    ? Math.round(window.visualViewport.height)
+                    : winH;
+
+                // Update UI
+                document.getElementById("winW").textContent = winW;
+                document.getElementById("winH").textContent = winH;
+                document.getElementById("scrW").textContent = scrW;
+                document.getElementById("scrH").textContent = scrH;
+                document.getElementById("visW").textContent = visW;
+                document.getElementById("visH").textContent = visH;
+
+                console.log(
+                    "[Internal Widget] viewport:",
+                    `${visW}x${visH}`,
+                    "from internal widget",
+                );
+
+                // ✅ Window size context (ADDED)
+                window.parent.postMessage(
+                    {
+                        type: "WINDOW_SIZE_CONTEXT",
+                        iframeWidth: winW,
+                        iframeHeight: winH,
+                        visualWidth: visW,
+                        visualHeight: visH,
+                        screenWidth: scrW,
+                        screenHeight: scrH,
+                        source: "internal-widget",
+                    },
+                    "*",
+                );
+            }
+
+            // Listen for resize types
+            window.addEventListener("resize", updateMonitor);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", updateMonitor);
+            }
+
+            // Initial run
+            updateMonitor();
+        </script>
+    </body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <title>To Do List</title>
+
+        <style>
+            /* ---------- Base Layout ---------- */
+            body {
+                font-family: Arial, sans-serif;
+                background: transparent;
+            }
+
+            .container {
+                height: 100%;
+                max-width: 100%;
+                margin: auto;
+                border-radius: 12px;
+                /*box-shadow: 0px 0px 20px rgba(153, 143, 124, 0.25);*/
+            }
+
+            .to-do {
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+                /*padding: 30px 50px;*/
+                background-color: #fff;
+                /*border-radius: 15px;*/
+            }
+
+            .header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+
+            .to-do nav {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+            }
+
+            .to-do nav a {
+                text-decoration: none;
+                font-size: 13px;
+                color: #2a2a8f;
+            }
+
+            /* ---------- Search ---------- */
+            #searchContainer {
+                position: relative;
+                display: inline-block;
+            }
+
+            #searchToggle {
+                width: 24px;
+                height: 24px;
+                cursor: pointer;
+            }
+
+            #searchBox {
+                display: none;
+                position: static;
+            }
+
+            #searchTranscript {
+                width: clamp(180px, 24vw, 300px);
+                padding: 6px 10px 6px 32px;
+                font-size: 13px;
+                border-radius: 12px;
+                border: 1px solid #ccc;
+                outline: none;
+                color: #7c7ebc;
+            }
+
+            #Search {
+                width: 18px;
+                height: 18px;
+                position: absolute;
+                top: 50%;
+                left: 8px;
+                transform: translateY(-50%);
+                opacity: 0.6;
+            }
+
+            /* ---------- Table Scroll Container ---------- */
+            #pnlMyTraining {
+                max-height: calc(10 * 52px); /* ≈ 5 rows */
+                overflow-y: auto;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+            }
+
+            /* ---------- Table ---------- */
+            table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0 12px;
+                table-layout: fixed;
+            }
+
+            thead th {
+                position: sticky;
+                top: 0;
+                background-color: #fff;
+                z-index: 2;
+                height: 70px;
+                padding: 12px;
+                font:
+                    700 12px "Akzidenz Grotesk",
+                    Arial,
+                    sans-serif;
+                text-transform: uppercase;
+                letter-spacing: 2px;
+                color: darkblue;
+                white-space: nowrap;
+                text-align: center;
+                border-bottom: 1px solid #ccc;
+            }
+
+            th.title {
+                text-align: left;
+                padding-left: 20px;
+                width: 45%;
+            }
+
+            th.status,
+            th.dueDate,
+            th.launch {
+                width: 150px;
+            }
+
+            tbody td {
+                padding: 10px 12px;
+                border-bottom: 1px solid #e0e0e0;
+                font-size: 13px;
+                white-space: nowrap;
+            }
+
+            /* ---------- Empty State ---------- */
+            .no-training {
+                text-align: center;
+                padding: 40px;
+                font-size: 16px;
+                color: #444;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="container">
+            <div class="to-do">
+                <!-- Header -->
+                <div class="header">
+                    <h1 id="todoHeadingCount">To Do List</h1>
+
+                    <nav>
+                        <div id="searchContainer">
+                            <img
+                                id="searchToggle"
+                                src="https://cdn-icons-png.flaticon.com/512/622/622669.png"
+                                alt="Search"
+                            />
+                            <div id="searchBox">
+                                <input
+                                    type="text"
+                                    id="searchTranscript"
+                                    placeholder="Search your to do list..."
+                                />
+                                <img
+                                    id="Search"
+                                    src="https://cdn-icons-png.flaticon.com/512/622/622669.png"
+                                    alt="Search"
+                                />
+                            </div>
+                        </div>
+
+                        <a href="#">Download</a>
+                        <a href="#">Print</a>
+                    </nav>
+                </div>
+
+                <!-- Scrollable Table -->
+                <div id="pnlMyTraining">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="title">Training Title</th>
+                                <th class="status">Status</th>
+                                <th class="dueDate">Due Date</th>
+                                <th class="launch">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trainingTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <script src="./todo.js"></script>
+    </body>
+</html>

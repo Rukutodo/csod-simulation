@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #eee;
+      }
+      h2 {
+        padding: 10px;
+        margin: 0;
+        font-family: sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>CSOD Simulator</h2>
+
+    <!-- Internal Widget (Iframe 1) -->
+    <iframe
+      src="/internal.html"
+      height="120"
+      style="width: 100%; border: 1px solid #ccc"
+    ></iframe>
+
+    <!-- External Dashboard (Iframe 2) -->
+    <iframe
+      id="externalWidget"
+      src="https://localhost:3001/dashboard.html"
+      height="600"
+      width="100%"
+      style="border: none"
+    ></iframe>
+
+    <script>
+      const iframe = document.getElementById("externalWidget");
+      let pendingMessage = null;
+
+      // Handle Messages
+      window.addEventListener("message", (e) => {
+        // 1. Context Relay
+        if (e.data?.type === "USER_CONTEXT") {
+          pendingMessage = e.data;
+          if (iframeLoaded) sendToIframe();
+        }
+
+        // 2. Resize Logic
+        if (
+          e.data?.messageType === "resize" ||
+          e.data?.type === "RESIZE_IFRAME"
+        ) {
+          iframe.style.height = e.data.height + "px";
+        }
+      });
+
+      let iframeLoaded = false;
+      iframe.addEventListener("load", () => {
+        iframeLoaded = true;
+        if (pendingMessage) sendToIframe();
+      });
+
+      function sendToIframe() {
+        iframe.contentWindow.postMessage(
+          pendingMessage,
+          "https://localhost:3001",
+        );
+        pendingMessage = null;
+      }
+    </script>
+  </body>
+</html>
